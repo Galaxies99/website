@@ -10,7 +10,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
 from update_scholar_stats import (
-    END, SCHOLAR_ID, START, main, parse_scholar, render_stats, update_stats, validate_stats,
+    END, SCHOLAR_ID, START, fetch_profile_page, main, parse_scholar, render_stats, update_stats, validate_stats,
 )
 
 PAGE = """
@@ -34,6 +34,15 @@ SNAPSHOT = {
 
 
 class ScholarStatsTests(unittest.TestCase):
+    def test_access_denials_are_reported_without_retry_or_parsing(self):
+        for status in (403, 429):
+            with self.subTest(status=status), patch("update_scholar_stats.urlopen", side_effect=HTTPError(
+                "https://scholar.google.com/citations", status, "Denied", {}, None,
+            )) as fetch:
+                with self.assertRaisesRegex(ValueError, f"denied automated access \\(HTTP {status}\\)"):
+                    fetch_profile_page()
+                self.assertEqual(fetch.call_count, 1)
+
     def test_all_time_metrics_not_recent_column_or_paper_counts(self):
         stats = parse_scholar(PAGE)
         self.assertEqual(stats["citations"], 1234)

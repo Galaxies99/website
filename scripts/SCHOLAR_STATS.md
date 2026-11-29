@@ -15,11 +15,40 @@ The existing **Deploy static content to Pages** workflow runs:
 - Daily at 22:17 UTC (06:17 China Standard Time the following day).
 - On demand through GitHub → Actions → Deploy static content to Pages → Run workflow.
 
-Scholar fetching runs in a separate `scholar` job on `macos-15`. The former
-Ubuntu deployment runner repeatedly received HTTP 403 responses from Scholar.
-Changing the runner is a mitigation, not a guarantee that Scholar will accept
-future requests. The `deploy` job stays on Ubuntu and consumes the verified JSON
+Scholar fetching runs in a separate `scholar` job on Ubuntu. On 2026-11-29,
+both Ubuntu and macOS hosted runners received HTTP 403 responses. An isolated
+[diagnostic run](https://github.com/Galaxies99/website/actions/runs/46274463992)
+also confirmed that ordinary Chrome on the same Ubuntu runner received Scholar's
+automated-query denial page. The local HTTP client obtained the full profile.
+Changing the operating system or using a browser did not resolve hosted-runner
+access, so the job uses Ubuntu again. The `deploy` job consumes the verified JSON
 snapshot uploaded by `scholar`; it does not fetch Scholar a second time.
+
+### Data API setup
+
+The workflow passes the repository's `SERPAPI_API_KEY` Actions secret to the
+updater. When configured, it uses the
+[SerpApi Google Scholar Author API](https://serpapi.com/google-scholar-author-api)
+with `author_id=Kyio_RAAAAAJ`, `hl=en`, `num=100` and `output=html`. The API returns
+original Scholar HTML, which goes through the same author, article ownership,
+pagination and count validation as direct fetching. It does not substitute
+Semantic Scholar or OpenAlex counts. Without a key, local use retains the direct
+Scholar fetch; GitHub-hosted direct requests may still receive HTTP 403.
+
+1. Create a SerpApi account and copy the key from its
+   [API key page](https://serpapi.com/manage-api-key).
+2. Add it under GitHub repository Settings → Secrets and variables → Actions →
+   New repository secret, named exactly `SERPAPI_API_KEY`.
+3. Run **Deploy static content to Pages**. Check that the Scholar refresh summary
+   says `fresh` and the deployed `data/scholar-stats.json` has the new timestamp.
+
+The current 30-paper profile fits in one request per refresh. Pushes and manual
+runs also request updates; additional profile pages each require a request.
+SerpApi's standard response cache may be up to one hour old. API errors, exhausted
+quota, wrong profiles or malformed responses retain the last verified data and
+fail the refresh check. The API key is never rendered, saved in snapshots or
+included in error logs, and credential-bearing requests cannot redirect off
+`https://serpapi.com`. API requests have a 60-second timeout and the same 2 MB limit.
 
 `scripts/update_scholar_stats.py` fetches the profile with `pagesize=100`. The first
 response supplies both the summary and the individual article rows; it does not
@@ -36,14 +65,20 @@ complete table markup and timestamps.
 
 Rendering happens at build time. The updater replaces only the `scholar-stats`
 block and each `paper-citations:ID` block in `index.html` inside the deployment
-checkout. No browser-side requests to Scholar, API keys, paid services or source
-commits are required. Visitors receive the already-rendered citation links.
+checkout. Visitors receive the already-rendered citation links; their browsers
+make no requests to Scholar or the data API. Generated metrics do not create
+source commits.
 
 ## Matching articles and adding publications
 
 Each paper uses its stable Scholar article ID, not its current title. This handles
 renames such as HINT, AnyDexRT and ChronoFlow without fuzzy matching or accidentally
 transferring a citation count to a different paper.
+
+FlexWAM is bound to `Kyio_RAAAAAJ:HDshCWvjkbEC`, verified against the profile on
+2026-11-29. Its explicit zero-citation record is valid and should display `0`,
+not the unavailable-data dash. The homepage regression test checks both this
+ID's placement and the corresponding snapshot title.
 
 To enable citations for a new paper:
 
@@ -131,5 +166,6 @@ The updater accepts `--html PATH`, `--cache PATH` and `--snapshot PATH` for alte
 destinations. The local `.cache/` directory is ignored by Git. Offline tests cover
 valid zero versus unavailable, pagination, renamed papers, malformed source markup,
 partial refreshes, strict CLI exit codes, HTTP 403 fallback, Actions summaries,
+API pagination, quota failures, credential redaction, cross-host redirects,
 cache eviction, timestamps, formatting and idempotent rendering.
 Test counts and article IDs are synthetic and are never production defaults.

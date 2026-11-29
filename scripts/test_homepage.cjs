@@ -235,6 +235,10 @@ const expectedPapers = [
     }
     assert.equal(paperRows.find(row => row.citations[0]?.id === 'hC7cP41nSMkC').title,
       'HINT: Human-Intent Inception for Agentic Robot Manipulation');
+    assert.equal(paperRows.find(row => row.citations[0]?.id === 'HDshCWvjkbEC').title,
+      'FlexWAM: Learning Flexible Visual Routing for World Action Models');
+    assert.match(scholarStats.papers.HDshCWvjkbEC.title, /^FlexWAM:/,
+      'FlexWAM must use its verified Scholar record, not another paper with a similar title');
     check('mapped papers have one numeric Scholar citation after venue/honors; papers without a verified ID have none');
     assert.equal(await page.locator('h1').count(), 1);
     assert.equal(await page.locator('h2.section-title').count(), 6);

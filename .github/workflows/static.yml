@@ -26,10 +26,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Isolate Scholar from the Ubuntu deployment runner whose requests returned 403.
+  # Isolate Scholar data refresh from website deployment.
   # A failed refresh stays visible even when Pages deploys the verified fallback.
   scholar:
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -54,6 +54,8 @@ jobs:
             scholar-stats-v1-
       - name: Refresh Scholar summary and paper citations
         id: refresh
+        env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
         run: python scripts/update_scholar_stats.py --require-fresh
       - name: Preserve last successful Scholar metrics
         if: ${{ !cancelled() && hashFiles('.cache/scholar-stats.json') != '' }}

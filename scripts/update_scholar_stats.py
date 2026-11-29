@@ -9,8 +9,9 @@ import json
 import os
 from pathlib import Path
 import re
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 SCHOLAR_ID = "Kyio_RAAAAAJ"
 SCHOLAR_URL = f"https://scholar.google.com/citations?user={SCHOLAR_ID}&hl=en"
@@ -310,13 +311,55 @@ def parse_papers(page, updated_at):
     return validate_papers(papers), parser.has_more
 
 
+class ScholarApiRedirectHandler(HTTPRedirectHandler):
+    """Never forward an API-key-bearing request to another host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urlsplit(newurl)
+        if target.scheme != "https" or target.netloc != "serpapi.com":
+            raise ValueError("Refusing a Scholar data API redirect to another host")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch_api_profile_page(api_key, start=0):
+    # Request original Scholar HTML so all existing identity/count checks still apply.
+    query = urlencode({
+        "engine": "google_scholar_author", "author_id": SCHOLAR_ID,
+        "hl": "en", "start": start, "num": PAGE_SIZE, "output": "html", "api_key": api_key,
+    })
+    request = Request(f"https://serpapi.com/search?{query}", headers={"Accept": "text/html"})
+    try:
+        with build_opener(ScholarApiRedirectHandler()).open(request, timeout=60) as response:
+            page = response.read(2_000_001)
+    except HTTPError as error:
+        # Do not log the request URL, response body or API key.
+        raise ValueError(f"Scholar data API returned HTTP {error.code}; check the API key, quota and service status.") from None
+    except OSError:
+        raise ValueError("Scholar data API connection failed; retaining verified counts.") from None
+    if len(page) > 2_000_000:
+        raise ValueError("Unexpectedly large Scholar data API response")
+    return page.decode("utf-8")
+
+
 def fetch_profile_page(start=0):
+    api_key = os.environ.get("SERPAPI_API_KEY", "").strip()
+    if api_key:
+        return fetch_api_profile_page(api_key, start)
     request = Request(f"{SCHOLAR_URL}&cstart={start}&pagesize={PAGE_SIZE}", headers={
         "User-Agent": "Mozilla/5.0 (compatible; PersonalWebsiteScholarStats/1.0)",
         "Accept-Language": "en-US,en;q=0.9",
     })
-    with urlopen(request, timeout=20) as response:
-        page = response.read(2_000_001)
+    try:
+        with urlopen(request, timeout=20) as response:
+            page = response.read(2_000_001)
+    except HTTPError as error:
+        if error.code in (403, 429):
+            raise ValueError(
+                f"Google Scholar denied automated access (HTTP {error.code}). "
+                "No profile data was received; this is not a citation-parser failure. "
+                "Use a configured data provider or an environment permitted to access Scholar."
+            ) from error
+        raise
     if len(page) > 2_000_000:
         raise ValueError("Unexpectedly large Scholar response")
     return page.decode("utf-8")
@@ -339,6 +382,8 @@ def fetch_papers(first_page, updated_at, fetch_page=fetch_profile_page):
 
 
 def fetch_stats():
+    source = "SerpApi Scholar Author API" if os.environ.get("SERPAPI_API_KEY", "").strip() else "direct Google Scholar"
+    print(f"Fetching citations from {source}.")
     page = fetch_profile_page()
     stats = parse_scholar(page)
     try:
