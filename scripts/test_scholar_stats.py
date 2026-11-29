@@ -6,10 +6,11 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from urllib.error import URLError
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 from update_scholar_stats import (
-    END, SCHOLAR_ID, START, parse_scholar, render_stats, update_stats, validate_stats,
+    END, SCHOLAR_ID, START, main, parse_scholar, render_stats, update_stats, validate_stats,
 )
 
 PAGE = """
@@ -167,6 +168,62 @@ class ScholarStatsTests(unittest.TestCase):
                     self.assertEqual(json.loads(saved.read_text()), newer)
                     self.assertEqual(json.loads(cache.read_text()), newer)
                     self.assertIn("1,400", homepage.read_text())
+
+    def test_strict_cli_reports_403_failure_after_rendering_verified_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            cache, homepage = self.paths(folder)
+            saved, summary = root / "snapshot.json", root / "summary.md"
+            saved.write_text(json.dumps(SNAPSHOT), encoding="utf-8")
+            homepage.write_text(HTML, encoding="utf-8")
+            argv = ["update_scholar_stats.py", "--require-fresh", "--cache", str(cache),
+                    "--html", str(homepage), "--snapshot", str(saved)]
+            with patch("sys.argv", argv), patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": str(summary)}):
+                with patch("update_scholar_stats.fetch_stats", side_effect=HTTPError(
+                    "https://scholar.google.com/citations", 403, "Forbidden", {}, None,
+                )), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(main(), 1)
+            self.assertEqual(json.loads(saved.read_text()), SNAPSHOT)
+            self.assertEqual(json.loads(cache.read_text()), SNAPSHOT)
+            self.assertIn("1,234", homepage.read_text())
+            self.assertIn("2026-01-02 03:04 UTC", homepage.read_text())
+            self.assertIn("**cached**", summary.read_text())
+            self.assertIn("HTTP Error 403", summary.read_text())
+
+    def test_strict_cli_success_and_cached_only_deployment(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            cache, homepage = self.paths(folder)
+            saved, summary = root / "snapshot.json", root / "summary.md"
+            homepage.write_text(HTML, encoding="utf-8")
+            argv = ["update_scholar_stats.py", "--cache", str(cache),
+                    "--html", str(homepage), "--snapshot", str(saved)]
+            with patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": str(summary)}):
+                with patch("sys.argv", argv + ["--require-fresh"]), patch(
+                    "update_scholar_stats.fetch_stats", return_value=SNAPSHOT.copy(),
+                ), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(main(), 0)
+                self.assertIn("**fresh**", summary.read_text())
+                rendered = homepage.read_text()
+                report = summary.read_text()
+                with patch("sys.argv", argv + ["--cached-only"]), patch(
+                    "update_scholar_stats.fetch_stats",
+                ) as fetch, contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(main(), 0)
+                fetch.assert_not_called()
+                self.assertEqual(homepage.read_text(), rendered)
+                self.assertEqual(summary.read_text(), report)
+
+    def test_no_snapshot_failure_is_reported_as_unavailable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache, homepage = self.paths(folder)
+            summary = Path(folder) / "summary.md"
+            homepage.write_text(HTML, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(update_stats(cache, homepage, self.unavailable, summary_path=summary))
+            self.assertIn("**unavailable**", summary.read_text())
+            self.assertEqual(homepage.read_text(), HTML)
+            self.assertFalse(cache.exists())
 
     @staticmethod
     def paths(folder):

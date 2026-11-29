@@ -224,11 +224,29 @@ class PaperSnapshotTests(unittest.TestCase):
             homepage.write_text(HTML + block(), encoding="utf-8")
             cache.write_text(json.dumps(snapshot()), encoding="utf-8")
             fresh = {**SNAPSHOT, "updated_at": NEW_STAMP, "citations": 1400}
+            summary = root / "summary.md"
             with contextlib.redirect_stdout(io.StringIO()):
-                update_stats(cache, homepage, lambda: fresh)
+                self.assertFalse(update_stats(cache, homepage, lambda: fresh, summary_path=summary))
             result = json.loads(cache.read_text())
             self.assertEqual(result["updated_at"], NEW_STAMP)
             self.assertEqual(result["papers"][ID]["updated_at"], STAMP)
+            self.assertIn("**partial**", summary.read_text())
+            self.assertIn(ID, summary.read_text())
+
+    def test_missing_homepage_article_does_not_count_as_complete_refresh(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            homepage, cache, summary = root / "index.html", root / "cache.json", root / "summary.md"
+            homepage.write_text(HTML + block() + block(OTHER_ID), encoding="utf-8")
+            cache.write_text(json.dumps(snapshot({ID: paper(), OTHER_ID: paper(10)})), encoding="utf-8")
+            fresh = snapshot({ID: paper(1400, NEW_STAMP)}, citations=1500, updated_at=NEW_STAMP)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(update_stats(cache, homepage, lambda: fresh, summary_path=summary))
+            result = json.loads(cache.read_text())
+            self.assertEqual(result["papers"][ID], paper(1400, NEW_STAMP))
+            self.assertEqual(result["papers"][OTHER_ID], paper(10))
+            self.assertIn("**partial**", summary.read_text())
+            self.assertIn(OTHER_ID, summary.read_text())
 
     def test_bad_placeholders_do_not_overwrite_cache_or_html(self):
         with tempfile.TemporaryDirectory() as folder:

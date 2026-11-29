@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from html import escape
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import re
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
@@ -438,28 +439,62 @@ def save_stats(path, stats):
     temporary.replace(path)
 
 
-def update_stats(cache_path, html_path, fetcher=fetch_stats, snapshot_path=None):
+def report_refresh(summary_path, status, stats, stale_ids, error=None):
+    """Make data freshness visible independently of a successful Pages deployment."""
+    lines = ["## Google Scholar refresh", "", f"Result: **{status}**", ""]
+    if stats is not None:
+        lines.extend([
+            f"- Citations: {stats['citations']:,}",
+            f"- h-index: {stats['h_index']}",
+            f"- Summary last updated: {format_updated(stats['updated_at'])}",
+        ])
+    if stale_ids:
+        lines.append(f"- Homepage papers not refreshed: {len(stale_ids)}")
+        lines.append("- Article IDs: " + ", ".join(f"`{article_id}`" for article_id in sorted(stale_ids)))
+    if error:
+        lines.extend(["", escape(str(error))])
+    if status != "fresh":
+        lines.extend(["", "Existing verified counts and their original timestamps are retained. "
+                      "Deploying the website does not mean Scholar refreshed successfully."])
+    if summary_path:
+        with Path(summary_path).open("a", encoding="utf-8") as summary:
+            summary.write("\n".join(lines) + "\n")
+
+
+def update_stats(cache_path, html_path, fetcher=fetch_stats, snapshot_path=None, *, summary_path=None):
     page = html_path.read_text(encoding="utf-8")
     paths = [cache_path] + ([snapshot_path] if snapshot_path else [])
     snapshots = [stats for path in paths if (stats := load_cached_stats(path)) is not None]
-    fresh = False
+    fetched = None
+    fetch_error = None
     if fetcher is not None:
         try:
-            snapshots.append(validate_stats(fetcher()))
-            fresh = True
+            fetched = validate_stats(fetcher())
+            snapshots.append(fetched)
         except (OSError, ValueError) as error:
+            fetch_error = error
             print(f"::warning::Google Scholar refresh failed; retaining cached metrics. {error}")
     stats = merge_snapshots(snapshots)
+    expected_ids = {block["id"] for block in PAPER_BLOCK.finditer(page)}
+    stale_ids = expected_ids - (fetched or {}).get("papers", {}).keys()
+    fresh = fetched is not None and not stale_ids
     if stats is None:
         print("No verified metrics available; leaving the existing homepage unchanged.")
+        if fetcher is not None:
+            report_refresh(summary_path, "unavailable", None, stale_ids, fetch_error)
         return False
     rendered = render_paper_citations(render_stats(page, stats), stats.get("papers", {}))
     save_stats(cache_path, stats)
     if snapshot_path:
         save_stats(snapshot_path, stats)
     html_path.write_text(rendered, encoding="utf-8")
+    status = "fresh" if fresh else "partial" if fetched is not None else "cached"
+    if fetched is not None and stale_ids:
+        print(f"::warning::Scholar refreshed the summary but not {len(stale_ids)} homepage paper counts.")
+    if fetcher is not None:
+        report_refresh(summary_path, status, stats, stale_ids, fetch_error)
     print(f"Rendered {stats['citations']:,} citations · h-index {stats['h_index']} "
-          f"({'fresh' if fresh else 'cached'}, {stats['updated_at']}); "
+          f"({status}, {stats['updated_at']}); "
           f"{len(stats.get('papers', {}))} verified paper counts retained.")
     return fresh
 
@@ -469,11 +504,18 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / ".cache/scholar-stats.json")
     parser.add_argument("--html", type=Path, default=ROOT / "index.html")
     parser.add_argument("--snapshot", type=Path, default=ROOT / "data/scholar-stats.json")
-    parser.add_argument("--cached-only", action="store_true", help="Render saved data without a network request")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--cached-only", action="store_true", help="Render saved data without a network request")
+    mode.add_argument("--require-fresh", action="store_true",
+                      help="Exit unsuccessfully after rendering fallback data if any homepage metrics failed to refresh")
     args = parser.parse_args()
-    update_stats(args.cache, args.html, fetcher=None if args.cached_only else fetch_stats,
-                 snapshot_path=args.snapshot)
+    fresh = update_stats(args.cache, args.html, fetcher=None if args.cached_only else fetch_stats,
+                         snapshot_path=args.snapshot, summary_path=os.environ.get("GITHUB_STEP_SUMMARY"))
+    if args.require_fresh and not fresh:
+        print("::error::Scholar metrics did not fully refresh. Cached data is available for deployment.")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

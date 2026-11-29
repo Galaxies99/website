@@ -22,7 +22,7 @@ function githubRepositoryKey(href) {
 
 // Homepage order and stable Scholar IDs are independent of Scholar title changes.
 const expectedPapers = [
-  ['FlexWAM:', null],
+  ['FlexWAM:', 'HDshCWvjkbEC'],
   ['FP2:', 'hFOr9nPyWt4C'],
   ['Rethinking Visual Embodiment Dependence', '-f6ydRqryjwC'],
   ['HINT:', 'hC7cP41nSMkC'],

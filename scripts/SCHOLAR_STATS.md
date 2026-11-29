@@ -15,6 +15,12 @@ The existing **Deploy static content to Pages** workflow runs:
 - Daily at 22:17 UTC (06:17 China Standard Time the following day).
 - On demand through GitHub → Actions → Deploy static content to Pages → Run workflow.
 
+Scholar fetching runs in a separate `scholar` job on `macos-15`. The former
+Ubuntu deployment runner repeatedly received HTTP 403 responses from Scholar.
+Changing the runner is a mitigation, not a guarantee that Scholar will accept
+future requests. The `deploy` job stays on Ubuntu and consumes the verified JSON
+snapshot uploaded by `scholar`; it does not fetch Scholar a second time.
+
 `scripts/update_scholar_stats.py` fetches the profile with `pagesize=100`. The first
 response supplies both the summary and the individual article rows; it does not
 request each paper separately. If Scholar enables the next-page control, it fetches
@@ -77,8 +83,22 @@ An article with no verified data displays **—** with an unavailable-data toolt
 and accessible label, never an invented zero.
 If neither snapshot exists and the first fetch fails, the existing HTML is unchanged.
 
-A verification page, HTTP error or unexpected source markup produces a workflow
-warning rather than fabricated counts. Malformed or duplicate local placeholder
+A verification page, HTTP error or unexpected source markup retains the verified
+fallback. CI uses `--require-fresh`: after saving and rendering that fallback,
+the updater exits with status 1 unless the summary and **every homepage paper**
+refreshed. A summary-only response or a missing homepage article is a partial
+refresh, even if older counts for those articles remain available.
+
+The failed `scholar` job still saves its cache and uploads the snapshot. The
+`deploy` job explicitly accepts this artifact after a failed refresh, so the
+website and GitHub stars can still deploy. The overall workflow remains failed,
+making the Scholar problem visible rather than reporting false success. If the
+snapshot upload itself fails, deployment is skipped. The Actions job summary
+reports `fresh`, `partial`, `cached` or `unavailable`, the summary's last successful
+update, and any homepage article IDs that did not refresh. `--cached-only` only
+renders saved data and never reports a new successful fetch.
+
+Malformed or duplicate local placeholder
 markers are configuration errors and fail the update before rewriting the snapshots.
 Successful runs save the merged snapshot to the cache and deployed JSON, then
 update the homepage. The workflow uses `scholar-stats-v2-` cache keys, with a
@@ -102,6 +122,7 @@ refresh.
 From the repository root:
 
 - Refresh the local homepage and both snapshot files: `python3 scripts/update_scholar_stats.py`
+- Refresh and require complete success (the CI mode): `python3 scripts/update_scholar_stats.py --require-fresh`
 - Render the saved counts without another network request: `python3 scripts/update_scholar_stats.py --cached-only`
 - Run offline tests: `python3 -m unittest discover -s scripts -p 'test_*.py'`
 - Run browser tests against a local server: `node scripts/test_homepage.cjs`
@@ -109,5 +130,6 @@ From the repository root:
 The updater accepts `--html PATH`, `--cache PATH` and `--snapshot PATH` for alternate
 destinations. The local `.cache/` directory is ignored by Git. Offline tests cover
 valid zero versus unavailable, pagination, renamed papers, malformed source markup,
-partial refreshes, cache eviction, timestamps, formatting and idempotent rendering.
+partial refreshes, strict CLI exit codes, HTTP 403 fallback, Actions summaries,
+cache eviction, timestamps, formatting and idempotent rendering.
 Test counts and article IDs are synthetic and are never production defaults.

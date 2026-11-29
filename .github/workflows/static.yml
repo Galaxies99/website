@@ -26,12 +26,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Refresh metrics and deploy; generated metrics never create source commits.
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+  # Isolate Scholar from the Ubuntu deployment runner whose requests returned 403.
+  # A failed refresh stays visible even when Pages deploys the verified fallback.
+  scholar:
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      snapshot-ready: ${{ steps.snapshot.outcome == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,13 +53,46 @@ jobs:
             scholar-stats-v2-
             scholar-stats-v1-
       - name: Refresh Scholar summary and paper citations
-        run: python scripts/update_scholar_stats.py
+        id: refresh
+        run: python scripts/update_scholar_stats.py --require-fresh
       - name: Preserve last successful Scholar metrics
-        if: ${{ hashFiles('.cache/scholar-stats.json') != '' }}
+        if: ${{ !cancelled() && hashFiles('.cache/scholar-stats.json') != '' }}
         uses: actions/cache/save@v4
         with:
           path: .cache/scholar-stats.json
           key: scholar-stats-v2-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Share verified Scholar snapshot with deployment
+        id: snapshot
+        if: ${{ !cancelled() && (steps.refresh.outcome == 'success' || steps.refresh.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: scholar-stats
+          path: data/scholar-stats.json
+          if-no-files-found: error
+          retention-days: 1
+
+  # Deploy fresh metrics or the verified fallback, even if Scholar is unavailable.
+  deploy:
+    needs: scholar
+    if: ${{ !cancelled() && needs.scholar.outputs.snapshot-ready == 'true' }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download verified Scholar snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: scholar-stats
+          path: .cache
+      - name: Render verified Scholar metrics
+        run: python scripts/update_scholar_stats.py --cached-only
       - name: Restore last successful GitHub stars
         uses: actions/cache/restore@v4
         with:
