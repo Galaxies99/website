@@ -1,0 +1,55 @@
+name: Diagnose Scholar access
+on:
+  push:
+    branches: [codex/scholar-fetch-debug]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Read profile using existing HTTP client
+        run: |
+          python - <<'PY'
+          import sys
+          from urllib.error import HTTPError
+          sys.path.insert(0, 'scripts')
+          import update_scholar_stats as s
+          try:
+              page = s.fetch_profile_page()
+              stats = s.parse_scholar(page)
+              print(f'::notice::Python summary: {stats}')
+          except HTTPError as error:
+              excerpt = ' '.join(error.read(2000).decode('utf-8', errors='replace').split())[:500]
+              print(f'::notice::Python HTTP {error.code}: {excerpt}')
+          except (OSError, ValueError) as error:
+              print(f'::notice::Python result: {error}')
+          PY
+      - name: Install browser controller
+        run: npm install --prefix .cache/scholar-browser --no-audit --no-fund playwright@1.65.1
+      - name: Open profile using ordinary Chrome
+        run: node scripts/diagnose_scholar.cjs
+      - name: Validate browser result with production parser
+        run: |
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import update_scholar_stats as s
+          path = Path('.cache/browser-profile.html')
+          if path.exists():
+              page = path.read_text()
+              stats = s.parse_scholar(page)
+              papers, more = s.parse_papers(page, stats['updated_at'])
+              print(f'::notice::Browser parsed: {stats}; papers={len(papers)}; more={more}; FlexWAM={papers.get("HDshCWvjkbEC")}')
+          else:
+              print('::warning::Ordinary browser did not obtain the public Scholar profile.')
+          PY
