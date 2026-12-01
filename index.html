@@ -30,7 +30,7 @@
     <link href="stylesheet.css?v=29" rel="stylesheet" type="text/css"/>
     <link href="effects.css?v=3" rel="stylesheet" type="text/css"/>
     <link href="mobile.css?v=5" rel="stylesheet" type="text/css"/>
-    <script type="module" src="scripts/publication-views.js"></script>
+    <script src="scripts/publication-views.js?v=2" defer></script>
     <script src="scripts/site-effects.js?v=3" defer></script>
     <link href="images/icon.ico" rel="icon"/>
     <script>
@@ -156,8 +156,8 @@
                        Research<span class="pub-total-count" id="pubTotalCount" aria-label="total publications"></span>
                     </h2>
                     <div id="publication-tabs" role="tablist" aria-label="Research view" hidden>
-                      <button type="button" role="tab" id="list-tab" aria-selected="true" aria-controls="publication-list">List</button>
-                      <button type="button" role="tab" id="gallery-tab" aria-selected="false" aria-controls="publication-gallery" tabindex="-1">Gallery</button>
+                      <button type="button" role="tab" id="gallery-tab" aria-selected="true" aria-controls="publication-gallery">Gallery</button>
+                      <button type="button" role="tab" id="list-tab" aria-selected="false" aria-controls="publication-list" tabindex="-1">List</button>
                     </div>
                   </div>
                   <!-- scholar-stats:start -->
@@ -1227,14 +1227,15 @@
                 <template id="gallery-template">
                   <section id="timeline" class="timeline" aria-labelledby="timeline-title">
                     <header class="timeline-head"><h2 id="timeline-title">Timeline</h2>
+                      <div class="kind-legend" aria-label="Publication types"><span class="kind-key" data-kind="selected">Selected</span><span class="kind-key" data-kind="other">Other</span></div>
                       <div class="time-controls">
                         <input type="range" id="timeline-year" min="2021" max="2026" value="2026" step="1" aria-label="Show research through year">
                         <output for="timeline-year" id="year-label">2026</output>
                       </div>
                     </header>
                     <div class="chart-wrap">
-                      <p id="chart-key" class="sr-only">Choose a direction to see its demo or a year marker to browse papers. Diamonds mark research starts. Wider bands indicate more publications.</p>
-                      <svg id="chart" role="group" aria-label="Research directions by year" aria-describedby="chart-key"></svg>
+                      <p id="chart-key" class="sr-only">Choose a direction or year marker to browse papers. Filled circles show selected publications and open circles show other publications. Diamonds mark research starts. Wider bands indicate more publications.</p>
+                      <svg id="chart" focusable="false" role="group" aria-label="Research directions by year" aria-describedby="chart-key"></svg>
                       <div id="chart-hint" hidden aria-hidden="true"></div>
                     </div>
                     <div class="timeline-foot">
@@ -1243,6 +1244,13 @@
                     </div>
                   </section>
                   <section class="exhibit" id="exhibit" aria-labelledby="paper-name">
+                    <div class="works">
+                      <div class="gallery-modes" role="group" aria-label="Publication type">
+                        <button type="button" id="selected-mode" class="kind-key" data-kind="selected" aria-pressed="true">Selected</button>
+                        <button type="button" id="other-mode" class="kind-key" data-kind="other" aria-pressed="false">Other</button>
+                      </div>
+                      <div id="paper-options" class="paper-list" role="group" aria-label="Choose a publication"></div>
+                    </div>
                     <div class="player">
                       <div id="media" class="screen"></div>
                       <div id="transport" class="transport" hidden>
@@ -1254,7 +1262,7 @@
                     <div class="folio">
                       <div class="paper-summary">
                         <div class="imprint"><span><i class="direction-dot"></i><span id="direction-name">Grasping</span></span></div>
-                        <div class="caption"><h2 id="paper-name" tabindex="-1">AnyGrasp</h2><p id="paper-title"></p></div>
+                        <div class="caption"><h2 id="paper-name">AnyGrasp</h2><p id="paper-title"></p></div>
                         <div id="byline"></div>
                       </div>
                       <div class="paper-references">
@@ -1262,12 +1270,7 @@
                         <div id="paper-resources" class="resource-links"></div>
                       </div>
                     </div>
-                    <section class="works" aria-labelledby="selected-title">
-                      <h3 id="selected-title">Selected publications</h3><div id="selected" class="paper-list"></div>
-                      <button type="button" id="other-publications" aria-expanded="false" aria-controls="other" hidden>Other publications <span id="other-count"></span></button>
-                    </section>
                   </section>
-                  <ul id="other" class="publication-grid" aria-labelledby="other-publications" hidden></ul>
                   <p id="announcement" class="sr-only" role="status"></p>
                 </template>
                 <p class="gallery-status" role="status"></p>

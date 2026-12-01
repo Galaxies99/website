@@ -1,15 +1,14 @@
-import {themes, readPublications} from './catalog.js';
-import {createResearchTimeline} from './timeline.js';
+'use strict';
 
-export function mountResearch(root, publications) {
+researchGallery.mount = function(root, publications) {
+  const {themes, readPublications, createResearchTimeline, assetBase} = researchGallery;
   const papers = readPublications(publications);
   const byId = id => root.getElementById(id);
   const palette = root.host;
-  const timeline = byId('timeline');
-  const chart = byId('chart');
   const screen = byId('media');
-  const otherToggle = byId('other-publications');
-  const otherList = byId('other');
+  const options = byId('paper-options');
+  const modes = [...root.querySelectorAll('.gallery-modes button')];
+  const lastChoice = new Map();
   const playButton = byId('play');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const allPapers = theme => [...theme.selected, ...theme.other];
@@ -22,31 +21,13 @@ export function mountResearch(root, publications) {
   let onScreen = false;
   let wantsPlayback = !reducedMotion.matches;
 
-  function hoverDirection(event) {
-    if (event.pointerType !== 'mouse') return;
-    const control = event.target.closest('[data-theme], [data-label]');
-    if (!control) return;
-    const id = control.dataset.theme || control.dataset.label;
-    if (id === currentTheme.id) return;
-    const theme = themes.find(item => item.id === id);
-    const chartTop = chart.getBoundingClientRect().top;
-    choose(theme, theme.featured, {preserveYear: true});
-
-    // Keep the hovered row in the same viewport position when the surrounding content reflows.
-    const shift = chart.getBoundingClientRect().top - chartTop;
-    if (Math.abs(shift) < 1) return;
-    const targetY = window.scrollY + shift;
-    if (targetY + window.innerHeight > document.documentElement.scrollHeight) {
-      document.body.style.minHeight = Math.ceil(targetY + window.innerHeight) + 'px';
-    }
-    window.scrollTo({top: Math.max(0, targetY), behavior: 'instant'});
+  for (const button of modes) {
+    button.addEventListener('click', () => {
+      const kind = button.dataset.kind;
+      const previous = lastChoice.get(currentTheme.id + '/' + kind);
+      choose(currentTheme, previous || (kind === 'selected' ? currentTheme.featured : currentTheme.other[0]));
+    });
   }
-
-  function expandOther(expanded) {
-    otherList.hidden = !expanded;
-    otherToggle.setAttribute('aria-expanded', String(expanded));
-  }
-  otherToggle.addEventListener('click', () => expandOther(otherList.hidden));
 
   function renderResources(container, paper) {
     container.replaceChildren(...paper.resources.map(([label, url]) => {
@@ -64,47 +45,18 @@ export function mountResearch(root, publications) {
     container.replaceChildren(paper.venues.join(' & '), ...paper.honors.map(badge => badge.cloneNode(true)));
   }
 
-  function showLists(theme) {
-    expandOther(false);
-    otherToggle.hidden = !theme.other.length;
-    byId('other-count').textContent = '(' + theme.other.length + ')';
-    byId('selected').replaceChildren(...theme.selected.map(id => {
+  function showOptions(theme, kind) {
+    for (const button of modes) {
+      button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
+      button.disabled = !theme[button.dataset.kind].length;
+    }
+    options.replaceChildren(...theme[kind].map(id => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = papers[id].name;
-      button.addEventListener('click', () => choose(theme, id));
       button.dataset.paper = id;
+      button.textContent = papers[id].shortName || papers[id].name;
+      button.addEventListener('click', () => choose(theme, id));
       return button;
-    }));
-    otherList.replaceChildren(...theme.other.map(id => {
-      const paper = papers[id];
-      const item = document.createElement('li');
-      item.id = 'card-' + id;
-      item.className = 'publication-card';
-      const frame = document.createElement('span');
-      frame.className = 'publication-teaser';
-      const teaser = document.createElement('img');
-      if (paper.teaserType === 'photo') teaser.className = 'photo';
-      teaser.alt = '';
-      teaser.loading = 'lazy';
-      teaser.decoding = 'async';
-      teaser.src = new URL(paper.teaser, import.meta.url);
-      frame.append(teaser);
-      const text = document.createElement('div');
-      text.className = 'publication-info';
-      const venue = document.createElement('small');
-      venue.className = 'venue-line';
-      renderVenue(venue, paper);
-      const title = document.createElement('a');
-      title.className = 'publication-title';
-      title.href = paper.titleUrl;
-      title.textContent = paper.title;
-      const resources = document.createElement('div');
-      resources.className = 'resource-links';
-      renderResources(resources, paper);
-      text.append(venue, title, paper.authors.cloneNode(true), resources);
-      item.append(frame, text);
-      return item;
     }));
   }
 
@@ -125,7 +77,7 @@ export function mountResearch(root, publications) {
     byId('progress').style.transform = 'scaleX(' + (duration ? video.currentTime / duration : 0) + ')';
   }
 
-  function showMedia(paper) {
+  function showMedia(paper, id) {
     if (video) {
       video.pause();
       video.removeAttribute('src');
@@ -133,7 +85,7 @@ export function mountResearch(root, publications) {
       video = null;
     }
     screen.replaceChildren();
-    const isVideo = paper.media.endsWith('.mp4');
+    const isVideo = paper.kind === 'selected';
     byId('transport').hidden = !isVideo;
     const media = document.createElement(isVideo ? 'video' : 'img');
     if (isVideo) {
@@ -145,7 +97,9 @@ export function mountResearch(root, publications) {
       video.setAttribute('aria-label', paper.name + ' experiment');
       for (const event of ['play', 'pause', 'timeupdate', 'loadedmetadata']) video.addEventListener(event, updateTransport);
     } else {
-      media.alt = paper.name + ' project figure — ' + paper.title;
+      media.alt = paper.name + ' project teaser';
+      media.dataset.paper = id;
+      if (paper.teaserType === 'photo') media.className = 'photo';
     }
     media.addEventListener('error', () => {
       if (!screen.contains(media)) return;
@@ -155,54 +109,52 @@ export function mountResearch(root, publications) {
       screen.replaceChildren(message);
       byId('transport').hidden = true;
     }, {once: true});
-    media.src = new URL(paper.media, import.meta.url);
+    media.src = new URL(isVideo ? paper.media : paper.teaser, assetBase);
     screen.append(media);
     updateTransport();
     syncPlayback();
   }
 
-  function choose(theme, id, {reveal = false, preserveYear = false} = {}) {
-    if (currentTheme !== theme) {
-      currentTheme = theme;
-      currentPaper = null;
-      palette.style.setProperty('--accent', 'var(--' + theme.id + ')');
-      byId('direction-name').textContent = theme.name;
-      showLists(theme);
+  function choose(theme, id, {preserveYear = false} = {}) {
+    const paper = papers[id];
+    if (currentTheme !== theme || papers[currentPaper]?.kind !== paper.kind) {
+      showOptions(theme, paper.kind);
     }
-    const card = byId('card-' + id);
-    otherList.querySelector('[aria-current]')?.removeAttribute('aria-current');
-    card?.setAttribute('aria-current', 'true');
-    const exhibitPaper = card ? (currentPaper || theme.featured) : id;
-    if (exhibitPaper !== currentPaper) {
-      currentPaper = exhibitPaper;
-      const paper = papers[exhibitPaper];
-      const list = byId('selected');
-      for (const button of list.children) {
-        const active = button.dataset.paper === exhibitPaper;
-        button.setAttribute('aria-pressed', active);
-        if (active && list.scrollWidth > list.clientWidth) {
-          const bounds = list.getBoundingClientRect();
+    if (currentPaper !== id) {
+      currentTheme = theme;
+      currentPaper = id;
+      lastChoice.set(theme.id + '/' + paper.kind, id);
+      palette.style.setProperty('--accent', 'var(--' + theme.id + ')');
+      byId('exhibit').dataset.mode = paper.kind;
+      byId('direction-name').textContent = theme.name;
+      for (const button of options.children) {
+        const active = button.dataset.paper === id;
+        button.setAttribute('aria-pressed', String(active));
+        if (active && options.scrollWidth > options.clientWidth) {
+          const bounds = options.getBoundingClientRect();
           const {left, right} = button.getBoundingClientRect();
-          list.scrollLeft += Math.min(0, left - bounds.left) + Math.max(0, right - bounds.right);
+          options.scrollLeft += Math.min(0, left - bounds.left) + Math.max(0, right - bounds.right);
         }
       }
       byId('paper-name').closest('.paper-summary').scrollTop = 0;
       renderVenue(byId('venue'), paper);
-      byId('paper-name').textContent = paper.name;
+      byId('paper-name').textContent = paper.shortName || paper.name;
       const prefix = paper.name + ': ';
-      byId('paper-title').textContent = paper.title.startsWith(prefix) ? paper.title.slice(prefix.length) : paper.title;
+      const title = paper.title.startsWith(prefix) ? paper.title.slice(prefix.length) : paper.title;
+      if (paper.kind === 'other') {
+        const link = document.createElement('a');
+        link.href = paper.titleUrl;
+        link.textContent = title;
+        byId('paper-title').replaceChildren(link);
+      } else {
+        byId('paper-title').textContent = title;
+      }
       byId('byline').replaceChildren(paper.authors.cloneNode(true));
       renderResources(byId('paper-resources'), paper);
-      showMedia(paper);
+      showMedia(paper, id);
     }
     selectOnTimeline(theme, id, preserveYear);
     byId('announcement').textContent = theme.name + '. ' + papers[id].name + '.';
-    if (reveal) {
-      if (card) expandOther(true);
-      const target = card ? card.querySelector('.publication-title') : byId('paper-name');
-      target.focus({preventScroll: true});
-      (card || byId('exhibit')).scrollIntoView({block: card ? 'nearest' : 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth'});
-    }
   }
 
   playButton.addEventListener('click', () => {
@@ -220,10 +172,6 @@ export function mountResearch(root, publications) {
     syncPlayback();
   }, {threshold: [0, .12]}).observe(screen);
 
-  chart.addEventListener('pointermove', hoverDirection);
   const selectOnTimeline = createResearchTimeline(papers, byId, choose, yearOf, ownerOf);
   choose(themes[0], themes[0].featured, {preserveYear: true});
-  timeline.addEventListener('pointerleave', () => {
-    document.body.style.removeProperty('min-height');
-  });
-}
+};

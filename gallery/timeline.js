@@ -1,8 +1,9 @@
-import {themes, connections} from './catalog.js';
+'use strict';
 
 // Horizontal distance is time. The two edges of each band expand around
 // publication years, while its first diamond records the research start.
-export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
+researchGallery.createResearchTimeline = function(papers, byId, choose, yearOf, ownerOf) {
+  const {themes, connections} = researchGallery;
   const chart = byId('chart');
   const slider = byId('timeline-year');
   const yearLabel = byId('year-label');
@@ -18,7 +19,6 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
 
   let selectedTheme = themes[0], selectedPaper = selectedTheme.featured;
   let footerYear = yearOf(selectedPaper);
-  let yearPinned = false;
   let through = lastYear;
   let clip, scan, probe, plotLeft, plotRight, rowHeight, footerKey, shownYear;
   let inspectedTheme, inspectedYear;
@@ -43,13 +43,20 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
     node.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        run();
+        run(event);
       }
     });
   }
 
   function chooseDirection(theme) {
     choose(theme, theme.featured, {preserveYear: true});
+  }
+
+  function chooseFooterPaper(list, theme, id) {
+    const hadFocus = list.matches(':focus-within');
+    choose(theme, id);
+    // Selecting a paper can rebuild the footer, including the activated button.
+    if (hadFocus) list.querySelector('[data-paper="' + id + '"]')?.focus({preventScroll: true});
   }
 
   // Interpolate horizontally through yearly samples without overshooting a peak.
@@ -94,18 +101,16 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
       const row = y(theme), releases = groups.get(theme.id);
       const lane = element(strands, 'g', {class: 'rail-group', 'data-theme': theme.id, color: 'var(--'+theme.id+')'});
       const years = Array.from({length: lastYear - theme.since + 1}, (_, i) => theme.since + i);
-      const track = element(lane, 'rect', {x: x(theme.since), y: row-rowHeight/2, width: plotRight-x(theme.since), height: rowHeight, fill:'transparent'});
-      track.addEventListener('click', event => {
-        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(chart.getScreenCTM().inverse());
-        chooseDirection(theme);
-        yearPinned = true;
-        updateFooter(Math.min(shownYear, yearAt(point.x)));
-      });
       const widths = years.map(year => 1.7 + Math.sqrt(releases.get(year)?.length || 0) * 3);
       const top = years.map((year, i) => [x(year), row - widths[i]]);
       const bottom = years.map((year, i) => [x(year), row + widths[i]]).reverse();
       const cap = 'M '+top[0].join(' ') + curve(top);
-      element(lane, 'path', {d: cap + ' L '+bottom[0].join(' ') + curve(bottom) + ' Z', class: 'ribbon'});
+      const ribbon = element(lane, 'path', {d: cap + ' L '+bottom[0].join(' ') + curve(bottom) + ' Z', class: 'ribbon'});
+      ribbon.addEventListener('click', event => {
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(chart.getScreenCTM().inverse());
+        chooseDirection(theme);
+        updateFooter(Math.min(shownYear, yearAt(point.x)));
+      });
       element(lane, 'path', {d: cap, class: 'crest'});
       element(lane, 'path', {d: cap, pathLength: 100, class: 'wave-tracer'});
       element(lane, 'line', {x1: x(theme.since), x2: plotRight, y1: row, y2: row, class: 'rail'});
@@ -115,26 +120,32 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
       element(birth, 'path', {d:'M '+start+' '+(row-9)+' l 9 9 -9 9 -9 -9 Z',class:'birth'});
       if (!releases.has(theme.since)) action(birth, theme.name+' began in '+theme.since, () => {
         chooseDirection(theme);
-        yearPinned = true;
         setYear(theme.since);
       });
       for (const year of years) {
         const ids = releases.get(year);
         if (!ids) continue;
-        const marker = element(lane, 'g', {'data-year': year});
-        element(marker, 'circle', {cx: x(year), cy: row, r: 12, fill: 'transparent'});
-        element(marker, 'circle', {cx: x(year), cy: row, r: 4.5, class: 'junction'});
-        const paperLabels = ids.map(id => papers[id].venue + ' ' + (papers[id].shortName || papers[id].name));
-        action(marker, theme.name + ' · ' + paperLabels.join(', '), () => {
-          choose(theme, ids.includes(selectedPaper) ? selectedPaper : ids[0]);
-          byId('year-papers').querySelector('button')?.focus({preventScroll:true});
-        });
+        const kinds = ['selected', 'other'].filter(kind => ids.some(id => papers[id].kind === kind));
+        for (const [index, kind] of kinds.entries()) {
+          const members = ids.filter(id => papers[id].kind === kind);
+          const offset = (index - (kinds.length - 1) / 2) * 15;
+          const marker = element(lane, 'g', {'data-kind': kind, 'data-year': year});
+          element(marker, 'circle', {cx: x(year) + offset, cy: row, r: kinds.length === 1 ? 11 : 7.5, fill: 'transparent'});
+          element(marker, 'circle', {cx: x(year) + offset, cy: row, r: 4.5, class: 'junction'});
+          const names = members.map(id => papers[id].shortName || papers[id].name);
+          action(marker, theme.name + ' · ' + year + ' · ' + kind + ' · ' + names.join(', '), event => {
+            const id = members.includes(selectedPaper) ? selectedPaper : members[0];
+            choose(theme, id);
+            if (event.detail === 0) byId('year-papers').querySelector('[data-paper="' + id + '"]')?.focus({preventScroll:true});
+          });
+        }
       }
       const label = element(chart, 'g', {'data-label': theme.id});
-      element(label, 'rect', {x: 0, y: row-rowHeight/2, width: plotLeft-10, height: rowHeight, fill:'transparent'});
       const lines = splitLabels && theme.name.length > 12 ? theme.name.split(' ') : [theme.name];
       const labelText = element(label, 'text', {'dominant-baseline': 'central', class:'lane-label'});
       lines.forEach((line, i) => element(labelText, 'tspan', {x: 0, y: row + (i - (lines.length - 1)/2) * 12}, line));
+      const labelHit = element(label, 'rect', {x: 0, y: row-rowHeight/2, width: Math.min(plotLeft-10, labelText.getBBox().width + 4), height: rowHeight, fill: 'transparent'});
+      label.prepend(labelHit);
       action(label, theme.name+' since '+theme.since, () => chooseDirection(theme));
       element(label, 'title', {}, theme.name+' since '+theme.since);
     }
@@ -150,7 +161,6 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
   }
   function inspect(theme, year) {
     if (!probe || year > through || year < theme.since) return hideHint();
-    if (!yearPinned && theme === selectedTheme) updateFooter(year);
     if (!hint.hidden && inspectedTheme === theme && inspectedYear === year) return;
     const ids = groups.get(theme.id).get(year) || [];
     if (!ids.length && year !== theme.since) return hideHint();
@@ -160,7 +170,8 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
       hint.replaceChildren(...ids.map(id => {
         const paper = papers[id];
         const row = document.createElement('div');
-        row.className = 'hint-paper';
+        row.className = 'hint-paper kind-key';
+        row.dataset.kind = paper.kind;
         const venue = document.createElement('span');
         venue.textContent = paper.venue.replace(/\s+\d{4}$/, '');
         const date = document.createElement('span');
@@ -193,6 +204,7 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
     inspect(theme, yearAt(point.x));
   });
   chart.addEventListener('focusin', event => {
+    if (!event.target.matches(':focus-visible')) return;
     const theme = themes.find(item => item.id === event.target.closest('.rail-group')?.dataset.theme);
     if (theme) inspect(theme, Number(event.target.dataset.year || event.target.dataset.start));
   });
@@ -218,7 +230,7 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
       const active = lane.dataset.theme === selectedTheme.id;
       lane.classList.toggle('active', active);
       lane.querySelectorAll('.junction').forEach(dot => {
-        dot.classList.toggle('here', active && +dot.parentNode.dataset.year === footerYear);
+        dot.classList.toggle('here', active && +dot.parentNode.dataset.year === footerYear && dot.parentNode.dataset.kind === papers[selectedPaper].kind);
       });
     });
   }
@@ -244,12 +256,13 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
       const neighbor = owner === selectedTheme ? themes.find(theme => theme.id === related) : owner;
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'bridge';
+      button.className = 'bridge kind-key';
+      button.dataset.kind = papers[paper].kind;
       button.dataset.paper = paper;
       button.textContent = papers[paper].name;
       button.title = papers[paper].name + ' · ' + neighbor.name;
-      button.setAttribute('aria-label', button.title);
-      button.addEventListener('click', () => choose(owner, paper, {reveal: true}));
+      button.setAttribute('aria-label', button.title + ' · ' + papers[paper].kind);
+      button.addEventListener('click', () => chooseFooterPaper(bridges, owner, paper));
       bridges.append(button);
     }
     bridges.parentElement.hidden = !bridges.childElementCount;
@@ -262,10 +275,13 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
     for (const id of ids) {
       const button = document.createElement('button');
       button.type = 'button';
+      button.dataset.paper = id;
+      button.className = 'kind-key';
+      button.dataset.kind = papers[id].kind;
       button.textContent = papers[id].shortName || papers[id].name;
-      button.setAttribute('aria-label', papers[id].name);
+      button.setAttribute('aria-label', papers[id].name + ' · ' + papers[id].kind);
       button.setAttribute('aria-pressed', String(id === selectedPaper));
-      button.addEventListener('click', () => choose(selectedTheme, id, {reveal: true}));
+      button.addEventListener('click', () => chooseFooterPaper(list, selectedTheme, id));
       list.append(button);
     }
   }
@@ -274,7 +290,7 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
     through = year;
     if (clip) {
       const pos = x(through);
-      clip.setAttribute('width', pos + 10);
+      clip.setAttribute('width', pos + 16);
       scan.setAttribute('x1', pos);
       scan.setAttribute('x2', pos);
       scan.style.display = through === lastYear ? 'none' : '';
@@ -294,10 +310,7 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
     updateFooter(Math.min(year, paperYear ?? year));
   }
 
-  slider.addEventListener('input', () => {
-    yearPinned = true;
-    setYear(+slider.value);
-  });
+  slider.addEventListener('input', () => setYear(+slider.value));
   new ResizeObserver(draw).observe(chart);
 
   return (theme, id, preserveYear) => {
@@ -307,8 +320,7 @@ export function createResearchTimeline(papers, byId, choose, yearOf, ownerOf) {
     if (preserveYear) {
       setYear(through, footerYear);
     } else {
-      yearPinned = true;
       setYear(Math.max(through, yearOf(id)), yearOf(id));
     }
   };
-}
+};

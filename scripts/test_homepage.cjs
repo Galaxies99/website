@@ -5,6 +5,7 @@
 // Uses installed Google Chrome; set PLAYWRIGHT_CHANNEL if another channel is needed.
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const scholarStats = require('../data/scholar-stats.json');
 const githubStars = require('../data/github-stars.json');
 const { chromium } = require('../.cache/browser-tests/node_modules/playwright');
@@ -81,6 +82,17 @@ const expectedPapers = [
   try {
     await page.goto(baseURL, { waitUntil: 'load' });
     await page.waitForFunction(() => document.querySelector('#profileImg').complete && document.querySelector('#profileImg').naturalWidth > 0);
+    assert.deepEqual(await page.locator('#publication-tabs button').allTextContents(), ['Gallery', 'List']);
+    assert.equal(await page.locator('#gallery-tab').getAttribute('aria-selected'), 'true');
+    await page.locator('#gallery-host #chart [data-label]').first().waitFor();
+    assert.equal(await page.locator('#gallery-host #paper-name').textContent(), 'AnyGrasp');
+    await page.keyboard.press('Tab');
+    assert.ok(await page.locator('.skip-link').evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Enter');
+    assert.ok(await page.locator('#main-content').evaluate(el => el === document.activeElement));
+    check('keyboard skip link moves focus directly to main content');
+
+    await page.locator('#gallery-tab').press('ArrowRight');
     const paperCount = await page.locator('#section-publications papertitle').count();
     const selectedCount = await page.locator('#section-publications .paper-row-selected papertitle').count();
     const citationCount = expectedPapers.filter(([, id]) => id !== null).length;
@@ -265,12 +277,6 @@ const expectedPapers = [
       'https://github.com/galaxies99/SJTU-course-notes',
     ]);
     check('five teaching appointments and all semesters are accurate; both course-note links are preserved');
-    await page.keyboard.press('Tab');
-    assert.ok(await page.locator('.skip-link').evaluate(el => el === document.activeElement));
-    await page.keyboard.press('Enter');
-    assert.ok(await page.locator('#main-content').evaluate(el => el === document.activeElement));
-    check('keyboard skip link moves focus directly to main content');
-
     const photoRequests = requests.filter(url => /\/profile\d/.test(url));
     assert.equal(photoRequests.length, 1, JSON.stringify(photoRequests));
     assert.match(photoRequests[0], /profile5-240\.webp$/);
@@ -373,13 +379,16 @@ const expectedPapers = [
     assert.equal(await page.locator('#pubTopicSummary').textContent(), 'Imitation Learning');
 
     const gallery = page.locator('#gallery-host');
-    assert.ok(!requests.some(url => url.includes('/gallery/media/')));
-    await page.locator('#list-tab').press('ArrowRight');
+    await page.locator('#list-tab').press('Home');
     const exhibit = gallery.locator('#exhibit');
-    await gallery.locator('#selected button').first().waitFor();
+    await gallery.locator('#paper-options button').first().waitFor();
     const exhibitSize = () => exhibit.evaluate(el => [el.offsetWidth, el.offsetHeight,
       el.querySelector('.screen').getBoundingClientRect().top - el.getBoundingClientRect().top]);
     const initialExhibitSize = await exhibitSize();
+    const startYears = await gallery.locator('.rail-group').evaluateAll(lanes => Object.fromEntries(
+      lanes.map(lane => [lane.dataset.theme, Number(lane.querySelector('[data-start]').dataset.start)])
+    ));
+    assert.deepEqual(startYears, {grasping: 2021, data: 2024, policy: 2024, physical: 2025, dexterity: 2025});
     const playerBounds = await exhibit.locator('.player').evaluate(player => {
       const frame = player.querySelector('.screen').getBoundingClientRect();
       const controls = player.querySelector('.transport').getBoundingClientRect();
@@ -387,23 +396,42 @@ const expectedPapers = [
       return [frame.top - bounds.top, controls.top - frame.bottom, bounds.bottom - controls.bottom];
     });
     assert.ok(playerBounds.every(gap => Math.abs(gap) < 1), 'Extra space around the gallery video or controls');
+    const chart = gallery.locator('#chart');
+    const initialChartPaper = await gallery.locator('#paper-name').textContent();
+    await chart.click({position: {x: 2, y: (await chart.boundingBox()).height - 10}});
+    assert.equal(await chart.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+    assert.equal(await gallery.locator('#paper-name').textContent(), initialChartPaper);
+    const initialYear = await gallery.locator('#year-papers-title').textContent();
+    await gallery.locator('.rail-group[data-theme="grasping"] [data-year="2021"]').hover();
+    assert.match(await gallery.locator('#chart-hint').innerText(), /Graspness/);
+    assert.equal(await gallery.locator('#year-papers-title').textContent(), initialYear);
+    await gallery.locator('#chart [data-label="data"]').hover();
+    await gallery.locator('.rail-group[data-theme="policy"] [data-year="2025"][data-kind="other"]').hover();
+    assert.equal(await gallery.locator('#chart [aria-pressed="true"]').getAttribute('data-label'), 'grasping');
+    assert.equal(await gallery.locator('#paper-name').textContent(), 'AnyGrasp');
     await gallery.locator('#chart [data-label="data"]').click();
-    await gallery.locator('#selected [data-paper="oxe"]').click();
+    assert.equal(await gallery.locator('#paper-name').textContent(), 'AirExo');
+    await gallery.locator('#paper-options [data-paper="oxe"]').click();
     assert.deepEqual(await exhibitSize(), initialExhibitSize);
     const oxeRow = page.locator('tr[data-research-paper="oxe"]');
     assert.equal(await gallery.locator('#byline b').textContent(), await oxeRow.locator('.paper-authors b').textContent());
     assert.deepEqual(await gallery.locator('#venue .paper-honor').allTextContents(), ['Oral', 'Best Paper']);
-    await gallery.locator('#other-publications').click();
+    await gallery.locator('#other-mode').click();
+    await gallery.locator('#paper-options [data-paper="s2i"]').click();
+    assert.ok(await gallery.locator('#media img[data-paper="s2i"]').isVisible());
+    assert.equal(await gallery.locator('#media video').count(), 0);
     assert.deepEqual(await exhibitSize(), initialExhibitSize);
-    assert.deepEqual(await gallery.locator('#card-s2i .paper-authors a').allTextContents(),
+    assert.deepEqual(await gallery.locator('#byline .paper-authors a').allTextContents(),
       await page.locator('tr[data-research-paper="s2i"] .paper-authors a').allTextContents());
+    await gallery.locator('#selected-mode').click();
+    assert.equal(await gallery.locator('#paper-name').textContent(), 'Open X-Embodiment');
     const policyMarkers = gallery.locator('.rail-group[data-theme="policy"]');
     await gallery.locator('#chart [data-label="policy"]').click();
-    await policyMarkers.locator('[data-year="2025"]').click();
+    await policyMarkers.locator('[data-year="2025"][data-kind="other"]').click();
     assert.deepEqual(await gallery.locator('#bridges button').allTextContents(), ['AirExo-2']);
     const timelineHeight = (await gallery.locator('#timeline').boundingBox()).height;
-    await policyMarkers.locator('[data-year="2024"]').click();
-    await policyMarkers.locator('[data-year="2026"]').hover();
+    await policyMarkers.locator('[data-year="2024"][data-kind="selected"]').click();
+    await policyMarkers.locator('[data-year="2026"][data-kind="selected"]').hover();
     assert.equal(await gallery.locator('#year-papers-title').textContent(), '2024');
     assert.ok(await gallery.locator('.connections').isHidden());
     await gallery.locator('#chart [data-label="physical"]').click();
@@ -423,11 +451,31 @@ const expectedPapers = [
     assert.equal(await gallery.locator('#year-papers-title').textContent(), '2026');
     assert.deepEqual(await gallery.locator('#bridges button').allTextContents(), ['MATE']);
     assert.ok(await gallery.locator('[data-connection="mate"].active').isVisible());
-    await gallery.locator('#bridges button').click();
+    const timelineTop = () => gallery.locator('#timeline').evaluate(el => el.getBoundingClientRect().top);
+    const relatedPaper = gallery.locator('#bridges button');
+    await relatedPaper.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
+    const topBeforeRelated = await timelineTop();
+    await relatedPaper.click();
     assert.equal(await gallery.locator('#paper-name').textContent(), 'MATE');
-    await page.locator('#gallery-tab').press('ArrowLeft');
+    assert.ok(await relatedPaper.evaluate(el => el.matches(':focus')));
+    assert.equal(await timelineTop(), topBeforeRelated);
+    await gallery.locator('.rail-group[data-theme="grasping"] [data-year="2021"]').click();
+    const graspness = gallery.locator('#year-papers').getByRole('button', {name: 'Graspness · other'});
+    await graspness.focus();
+    const topBeforePaper = await timelineTop();
+    await graspness.press('Enter');
+    assert.equal(await gallery.locator('#other-mode').getAttribute('aria-pressed'), 'true');
+    assert.ok(await gallery.locator('#media img[data-paper="graspness"]').isVisible());
+    assert.ok(await gallery.locator('#paper-title a').isVisible());
+    assert.ok(await graspness.evaluate(el => el.matches(':focus')));
+    assert.equal(await timelineTop(), topBeforePaper);
+    await gallery.locator('.rail-group[data-theme="grasping"] [data-year="2023"][data-kind="other"]').click();
+    await gallery.locator('#year-papers').getByRole('button', {name: 'Dynamic Handover · other'}).click();
+    assert.equal(await gallery.locator('#paper-name').textContent(), 'Dynamic Handover');
+    assert.match(await gallery.locator('#paper-title a').textContent(), /^Flexible Handover/);
+    await page.locator('#gallery-tab').press('End');
     assert.deepEqual(await visibleTitles.allTextContents(), allMatches);
-    check('Gallery loads on demand with publication credits and honors, and switching back preserves list filters');
+    check('Gallery opens first with the research start years, publication credits and honors; returning to List preserves filters');
     await page.locator('#pubClearFilters').click();
     assert.equal(await visiblePapers(), paperCount);
     assert.ok(await focusInside('[data-filter="show-all"]'));
@@ -738,6 +786,10 @@ const expectedPapers = [
       const intro = await mobilePage.locator('.profile-intro').boundingBox();
       assert.ok(identity.y < 240 && name.y < 240, 'Mobile identity must be visible near the top');
       assert.ok(contact.y + contact.height < 600 && contact.y + contact.height <= intro.y, 'Contact links precede the biography on mobile');
+      if (javaScriptEnabled) {
+        assert.equal(await mobilePage.locator('#gallery-tab').getAttribute('aria-selected'), 'true');
+        await mobilePage.locator('#list-tab').tap();
+      }
       const firstPaper = mobilePage.locator('#section-publications tr:visible').filter({ has: mobilePage.locator('papertitle') }).first();
       const title = await firstPaper.locator('papertitle').boundingBox();
       const media = await firstPaper.locator('.paper-media-cell').boundingBox();
@@ -768,6 +820,20 @@ const expectedPapers = [
       await mobile.close();
       check(`touch navigation ${javaScriptEnabled ? 'with' : 'without'} JavaScript`);
     }
+
+    const filePreview = await browser.newPage({reducedMotion: 'reduce'});
+    await filePreview.route(/^https?:/, route => route.abort());
+    await filePreview.goto(pathToFileURL(path.resolve(__dirname, '../index.html')).href);
+    assert.equal(await filePreview.getByRole('tab', {name: 'Gallery'}).getAttribute('aria-selected'), 'true');
+    const fileGallery = filePreview.locator('#gallery-host');
+    await fileGallery.locator('#chart [data-label="data"]').click();
+    assert.equal(await fileGallery.locator('#paper-name').textContent(), 'AirExo');
+    await filePreview.waitForFunction(() => document.querySelector('#gallery-host').shadowRoot?.querySelector('video')?.videoWidth > 0);
+    assert.match(await fileGallery.locator('video').evaluate(video => video.currentSrc), /^file:.*\/gallery\/media\/airexo\.mp4$/);
+    await filePreview.getByRole('tab', {name: 'List'}).click();
+    assert.ok(await filePreview.locator('#publication-list').isVisible());
+    await filePreview.close();
+    check('Local index.html displays both views and loads Gallery videos directly from disk');
 
     for (const [scale, width, expected] of [[2, 1280, 480], [3, 375, 480]]) {
       const retina = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: scale });

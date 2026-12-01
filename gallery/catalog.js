@@ -1,4 +1,6 @@
-export const themes = [
+'use strict';
+
+researchGallery.themes = [
   {
     "id": "grasping",
     "since": 2021,
@@ -16,7 +18,7 @@ export const themes = [
   },
   {
     "id": "data",
-    "since": 2023,
+    "since": 2024,
     "name": "Scalable Data",
     "featured": "airexo",
     "selected": [
@@ -33,7 +35,7 @@ export const themes = [
   },
   {
     "id": "policy",
-    "since": 2023,
+    "since": 2024,
     "name": "Manipulation Policy",
     "featured": "histrise",
     "selected": [
@@ -54,7 +56,7 @@ export const themes = [
   },
   {
     "id": "physical",
-    "since": 2024,
+    "since": 2025,
     "name": "Physical Interaction",
     "featured": "forcepolicy",
     "selected": [
@@ -81,7 +83,7 @@ export const themes = [
 ];
 
 // Publications follow the order of the homepage, including ties within a year.
-const previews = {
+researchGallery.previews = {
   "flexwam": {
     "name": "FlexWAM",
     "teaser": "../images/research/flexwam.jpg"
@@ -186,8 +188,7 @@ const previews = {
     "media": "media/rh20t.mp4"
   },
   "handover": {
-    "name": "Flexible Handover",
-    "shortName": "Handover",
+    "name": "Dynamic Handover",
     "teaser": "../images/research/handover.webp",
     "teaserType": "photo"
   },
@@ -211,18 +212,18 @@ const previews = {
   }
 };
 
-export const connections = [
+researchGallery.connections = [
   { paper: "anydexgrasp", related: "grasping" },
   { paper: "airexo2", related: "policy" },
   { paper: "mate", related: "policy" }
 ];
 
 // The homepage publication rows own bibliographic information in both views.
-export function readPublications(source) {
-  const home = new URL('../', import.meta.url);
+researchGallery.readPublications = function(source) {
+  const home = new URL('../', researchGallery.assetBase);
   function resolveLink(href) {
     const url = new URL(href, home);
-    return url.origin === 'https://tonyfang.net'
+    return home.protocol !== 'file:' && url.origin === 'https://tonyfang.net'
       ? new URL('.' + url.pathname + url.search + url.hash, home).href : url.href;
   }
   const papers = {};
@@ -235,7 +236,8 @@ export function readPublications(source) {
     const resources = row.querySelector('.paper-links').cloneNode(true);
     resources.querySelectorAll('.github-stars').forEach(stars => stars.remove());
     papers[id] = {
-      ...previews[id], title: title.textContent.trim(), titleUrl: resolveLink(title.getAttribute('href')),
+      kind: researchGallery.themes.some(theme => theme.selected.includes(id)) ? 'selected' : 'other',
+      ...researchGallery.previews[id], title: title.textContent.trim(), titleUrl: resolveLink(title.getAttribute('href')),
       authors, venue: venues[0], venues,
       honors: [...row.querySelectorAll('.paper-honor')],
       resources: [...resources.children].map(el => {
@@ -245,4 +247,4 @@ export function readPublications(source) {
     };
   }
   return papers;
-}
+};
