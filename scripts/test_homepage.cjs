@@ -761,6 +761,24 @@ const expectedPapers = [
       await page.locator(target).evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
       await page.waitForFunction(target => document.querySelector('.site-nav [aria-current="location"]')?.getAttribute('href') === target, target);
     }
+    for (const [index, count] of [9, 5].entries()) {
+      const group = page.locator('#section-services details').nth(index);
+      assert.equal(await group.locator('li:visible').count(), 0);
+      await group.locator('summary').click();
+      assert.equal(await group.locator('li:visible').count(), count);
+      await group.locator('summary').press('Enter');
+    }
+    const talkTimeline = page.locator('#talks-viewport');
+    assert.equal(await talkTimeline.locator('time').count(), 9);
+    await page.locator('#older-talk').click();
+    await page.waitForFunction(() => !document.getElementById('newer-talk').disabled);
+    await talkTimeline.press('End');
+    await page.waitForFunction(() => document.getElementById('older-talk').disabled);
+    assert.ok(await talkTimeline.locator('li:last-child .talk-replay').evaluate(link =>
+      link.getBoundingClientRect().right <= document.getElementById('talks-viewport').getBoundingClientRect().right + 1));
+    await talkTimeline.press('Home');
+    await page.waitForFunction(() => document.getElementById('newer-talk').disabled);
+    check('Talks timeline reaches the earliest replay and service disclosures expose all reviewing venues');
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.portrait-orbit')).animationPlayState === 'paused');
     assert.ok(Number(await page.locator('.site-nav').evaluate(el => el.style.getPropertyValue('--reading-progress'))) > 0);
     await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -37,7 +37,7 @@
       element.dataset.revealDelay = Math.min(index * 55, 330);
       reveals.observe(element);
     });
-    document.querySelectorAll('.site-section .section-title, .news-list > li, .publications-table tr:not(.publications-head-row), .talks-list > li, .services-grid, .mentoring-group, .misc-subsection').forEach(function(element) {
+    document.querySelectorAll('.site-section .section-title, .news-list > li, .publications-table tr:not(.publications-head-row), .mentoring-group, .misc-subsection').forEach(function(element) {
       reveals.observe(element);
     });
 
@@ -131,4 +131,88 @@
   if ('ResizeObserver' in window) new ResizeObserver(scheduleScroll).observe(document.body);
   if (document.fonts) document.fonts.ready.then(scheduleScroll);
   updateScroll();
+})();
+
+(function() {
+  'use strict';
+
+  const viewport = document.getElementById('talks-viewport');
+  if (!viewport) return;
+  const talks = Array.from(viewport.querySelectorAll('li'));
+  const newer = document.getElementById('newer-talk');
+  const older = document.getElementById('older-talk');
+  const controls = newer.parentElement;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function updateControls() {
+    const end = viewport.scrollWidth - viewport.clientWidth;
+    controls.hidden = end <= 1;
+    newer.disabled = viewport.scrollLeft <= 1;
+    older.disabled = viewport.scrollLeft >= end - 1;
+  }
+
+  function scrollToPosition(left) {
+    viewport.scrollTo({left, behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+  }
+
+  function step(direction) {
+    const edge = viewport.getBoundingClientRect().left;
+    const order = direction > 0 ? talks : talks.slice().reverse();
+    const next = order.find(talk => direction * (talk.getBoundingClientRect().left - edge) > 2);
+    if (next) scrollToPosition(viewport.scrollLeft + next.getBoundingClientRect().left - edge);
+  }
+
+  newer.addEventListener('click', () => step(-1));
+  older.addEventListener('click', () => step(1));
+  viewport.addEventListener('scroll', updateControls, {passive: true});
+  new ResizeObserver(updateControls).observe(viewport);
+  updateControls();
+
+  viewport.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    switch (event.key) {
+      case 'ArrowLeft': step(-1); break;
+      case 'ArrowRight': step(1); break;
+      case 'Home': scrollToPosition(0); break;
+      case 'End': scrollToPosition(viewport.scrollWidth); break;
+      default: return;
+    }
+    event.preventDefault();
+  });
+
+  // Touch and trackpads scroll natively. Capture a mouse drag only once it moves,
+  // so an ordinary click on a host, speaker or replay link keeps working.
+  let drag;
+  let dragged = false;
+  viewport.addEventListener('pointerdown', event => {
+    dragged = false;
+    if (event.pointerType === 'mouse' && event.button === 0) {
+      drag = {id: event.pointerId, x: event.clientX, left: viewport.scrollLeft};
+    }
+  });
+  viewport.addEventListener('dragstart', event => event.preventDefault());
+  viewport.addEventListener('pointermove', event => {
+    if (event.pointerId !== drag?.id) return;
+    const distance = event.clientX - drag.x;
+    if (!dragged) {
+      if (Math.abs(distance) < 6) return;
+      dragged = true;
+      viewport.setPointerCapture(event.pointerId);
+      viewport.classList.add('is-dragging');
+    }
+    event.preventDefault();
+    viewport.scrollLeft = drag.left - distance;
+  });
+  function finishDrag(event) {
+    if (event.pointerId !== drag?.id) return;
+    drag = null;
+    viewport.classList.remove('is-dragging');
+  }
+  viewport.addEventListener('pointerleave', event => { if (!dragged) finishDrag(event); });
+  viewport.addEventListener('pointerup', finishDrag);
+  viewport.addEventListener('pointercancel', finishDrag);
+  viewport.addEventListener('lostpointercapture', finishDrag);
+  viewport.addEventListener('click', event => {
+    if (dragged && event.detail) event.preventDefault();
+  }, true);
 })();

@@ -27,11 +27,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/lato/v15/S6uyw4BMUTPHjx4wXiWtFCc.woff2" crossorigin/>
     <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/lato/v15/S6u9w4BMUTPHh6UVSwiPGQ3q5d0.woff2" crossorigin/>
-    <link href="stylesheet.css?v=29" rel="stylesheet" type="text/css"/>
+    <link href="stylesheet.css?v=30" rel="stylesheet" type="text/css"/>
     <link href="effects.css?v=3" rel="stylesheet" type="text/css"/>
-    <link href="mobile.css?v=5" rel="stylesheet" type="text/css"/>
+    <link href="mobile.css?v=6" rel="stylesheet" type="text/css"/>
     <script src="scripts/publication-views.js?v=2" defer></script>
-    <script src="scripts/site-effects.js?v=3" defer></script>
+    <script src="scripts/site-effects.js?v=4" defer></script>
     <link href="images/icon.ico" rel="icon"/>
     <script>
       (function() {
@@ -1353,138 +1353,125 @@
               </tbody>
             </table>
             -->
-            <table id="section-services" class="site-section" style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;">
-              <tbody>
-                <tr>
-                  <td style="padding:20px;width:100%;vertical-align:middle">
-                    <h2 class="section-title">
-                       Academic Services
-                    </h2>
-                    <div class="service-editorial">
-                      <div>
-                        <h3 class="section-eyebrow">Editorial service</h3>
-                        <p><b>Associate Editor (AE)</b><br/>IEEE International Conference on Robotics and Automation (ICRA)</p>
-                      </div>
-                      <span class="service-period">2027</span>
+            <section id="section-services" class="site-section activities-section" aria-labelledby="services-title">
+              <h2 class="section-title" id="services-title">Academic Services</h2>
+              <dl class="service-entry">
+                <dt class="service-role">Associate Editor</dt>
+                <dd><abbr title="IEEE International Conference on Robotics and Automation">ICRA</abbr> <span class="service-period">2027</span></dd>
+              </dl>
+              <details class="service-group">
+                <summary><span class="service-role">Conference reviewer</span><span class="service-venues">ICRA · IROS · CoRL · RSS · NeurIPS · ICML · CVPR · ECCV · ICLR</span></summary>
+                <ul class="service-list">
+                  <li><span>IEEE International Conference on Robotics and Automation <b>(ICRA)</b></span><span class="service-period">2023–2027</span></li>
+                  <li><span>IEEE/RSJ International Conference on Intelligent Robots and Systems <b>(IROS)</b></span><span class="service-period">2023–2026</span></li>
+                  <li><span>Conference on Robot Learning <b>(CoRL)</b></span><span class="service-period">2025–2026</span></li>
+                  <li><span>Robotics: Science and Systems <b>(RSS)</b></span><span class="service-period">2027</span></li>
+                  <li><span>Advances in Neural Information Processing Systems <b>(NeurIPS)</b></span><span class="service-period">2025–2026</span></li>
+                  <li><span>International Conference on Machine Learning <b>(ICML)</b></span><span class="service-period">2027</span></li>
+                  <li><span>IEEE/CVF Conference on Computer Vision and Pattern Recognition <b>(CVPR)</b></span><span class="service-period">2026</span></li>
+                  <li><span>European Conference on Computer Vision <b>(ECCV)</b></span><span class="service-period">2026</span></li>
+                  <li><span>International Conference on Learning Representations <b>(ICLR)</b></span><span class="service-period">2025</span></li>
+                </ul>
+              </details>
+              <details class="service-group">
+                <summary><span class="service-role">Journal reviewer</span><span class="service-venues">T-RO · RA-L · T-CYB · T-MECH · T-ASE</span></summary>
+                <ul class="service-list service-list-journals">
+                  <li>IEEE Transactions on Robotics <b>(T-RO)</b></li>
+                  <li>IEEE Robotics and Automation Letters <b>(RA-L)</b></li>
+                  <li>IEEE Transactions on Cybernetics <b>(T-CYB)</b></li>
+                  <li>IEEE/ASME Transactions on Mechatronics <b>(T-MECH)</b></li>
+                  <li>IEEE Transactions on Automation Science and Engineering <b>(T-ASE)</b></li>
+                </ul>
+              </details>
+              <section class="service-entry service-award" aria-labelledby="service-award-title">
+                <h3 class="service-role" id="service-award-title">Award</h3>
+                <div>NeurIPS Top Reviewer <span class="service-period">2026</span></div>
+              </section>
+            </section>
+            <section id="section-talks" class="site-section activities-section" aria-labelledby="talks-title">
+              <div class="talks-heading">
+                <h2 class="section-title" id="talks-title">Talks</h2>
+                <div class="talk-controls" role="group" aria-label="Browse talks" hidden>
+                  <button type="button" id="newer-talk" aria-label="Newer talks" title="Newer talks" aria-controls="talks-viewport" disabled>←</button>
+                  <button type="button" id="older-talk" aria-label="Earlier talks" title="Earlier talks" aria-controls="talks-viewport">→</button>
+                </div>
+              </div>
+              <div class="talks-viewport" id="talks-viewport" tabindex="0" role="region" aria-label="Talks timeline, newest first">
+                <ol class="talks-list" id="talksList">
+                  <li>
+                    <time class="update-date" datetime="2026-09">Sept. 2026</time>
+                    <div class="talk-body">
+                      <p class="talk-title">Imitation Learning for Manipulation: Past, Present and Future.</p>
+                      <a class="talk-host" href="https://www.ecust.edu.cn/en/main.psp">East China University of Science and Technology</a>
+                      <p class="talk-meta">Thanks Haoyuan Feng for invitation.</p>
                     </div>
-                    <div class="services-grid">
-                      <section class="service-group" aria-labelledby="conference-reviewing-title">
-                        <h3 class="section-eyebrow" id="conference-reviewing-title">Conference reviewer</h3>
-                        <ul class="service-list">
-                          <li><span>IEEE International Conference on Robotics and Automation <b>(ICRA)</b></span><span class="service-period">2023–2027</span></li>
-                          <li><span>IEEE/RSJ International Conference on Intelligent Robots and Systems <b>(IROS)</b></span><span class="service-period">2023–2026</span></li>
-                          <li><span>Conference on Robot Learning <b>(CoRL)</b></span><span class="service-period">2025–2026</span></li>
-                          <li><span>Robotics: Science and Systems <b>(RSS)</b></span><span class="service-period">2027</span></li>
-                          <li><span>Advances in Neural Information Processing Systems <b>(NeurIPS)</b><span class="service-recognition">Top Reviewer · 2026</span></span><span class="service-period">2025–2026</span></li>
-                          <li><span>International Conference on Machine Learning <b>(ICML)</b></span><span class="service-period">2027</span></li>
-                          <li><span>IEEE/CVF Conference on Computer Vision and Pattern Recognition <b>(CVPR)</b></span><span class="service-period">2026</span></li>
-                          <li><span>European Conference on Computer Vision <b>(ECCV)</b></span><span class="service-period">2026</span></li>
-                          <li><span>International Conference on Learning Representations <b>(ICLR)</b></span><span class="service-period">2025</span></li>
-                        </ul>
-                      </section>
-                      <section class="service-group" aria-labelledby="journal-reviewing-title">
-                        <h3 class="section-eyebrow" id="journal-reviewing-title">Journal reviewer</h3>
-                        <ul class="service-list service-list-journals">
-                          <li>IEEE Transactions on Robotics <b>(T-RO)</b></li>
-                          <li>IEEE Robotics and Automation Letters <b>(RA-L)</b></li>
-                          <li>IEEE Transactions on Cybernetics <b>(T-CYB)</b></li>
-                          <li>IEEE/ASME Transactions on Mechatronics <b>(T-MECH)</b></li>
-                          <li>IEEE Transactions on Automation Science and Engineering <b>(T-ASE)</b></li>
-                        </ul>
-                      </section>
+                  </li>
+                  <li>
+                    <time class="update-date" datetime="2025-10">Oct. 2025</time>
+                    <div class="talk-body">
+                      <p class="talk-title">AirExo-2: Scaling up Generalizable Robotic Imitation Learning with Low-Cost Exoskeletons.</p>
+                      <a class="talk-host" href="https://robotdexteritylab.com/">The Robot Dexterity Lab @ Duke University</a>
+                      <p class="talk-meta">Thanks <a href="https://kingchou007.github.io/">Jinzhou Li</a> for invitation.</p>
                     </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <table id="section-talks" class="site-section" style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;">
-              <tbody>
-                <tr>
-                  <td style="padding:20px;width:100%;vertical-align:middle">
-                    <h2 class="section-title">
-                       Talks
-                    </h2>
-                    <ul class="talks-list" id="talksList" data-collapsible-list="talks" data-initial="4">
-                      <li>
-                        <time class="update-date" datetime="2026-09">Sept. 2026</time>
-                        <div class="talk-body">
-                          <a class="talk-host" href="https://www.ecust.edu.cn/en/main.psp">East China University of Science and Technology</a>
-                          <p class="talk-title">Imitation Learning for Manipulation: Past, Present and Future.</p>
-                          <p class="talk-meta">Thanks Haoyuan Feng for invitation.</p>
-                        </div>
-                      </li>
-                      <li>
-                        <time class="update-date" datetime="2025-10">Oct. 2025</time>
-                        <div class="talk-body">
-                          <a class="talk-host" href="https://robotdexteritylab.com/">The Robot Dexterity Lab @ Duke University</a>
-                          <p class="talk-title">AirExo-2: Scaling up Generalizable Robotic Imitation Learning with Low-Cost Exoskeletons.</p>
-                          <p class="talk-meta">Thanks <a href="https://kingchou007.github.io/">Jinzhou Li</a> for invitation.</p>
-                        </div>
-                      </li>
-                      <li>
-                        <time class="update-date" datetime="2025-09">Sept. 2025</time>
-                        <div class="talk-body">
-                          <a class="talk-host" href="https://www.shenlanxueyuan.com/open/course/295">Shenlanxueyuan (深蓝学院)</a>
-                          <p class="talk-title">Towards Generalizable Imitation via Scalable Data and Robust Policy.</p>
-                        </div>
-                      </li>
-                      <li>
-                        <time class="update-date" datetime="2025-09">Sept. 2025</time>
-                        <div class="talk-body">
-                          <a class="talk-host" href="https://www.galbot.com/">Galbot</a>
-                          <p class="talk-title">Building Capable and Generalizable Policies for Robotic Manipulation.</p>
-                          <p class="talk-meta">Thanks Caowei Meng for invitation.</p>
-                        </div>
-                      </li>
-                      <li>
-                        <time class="update-date" datetime="2025-08">Aug. 2025</time>
-                        <div class="talk-body">
-                          <a class="talk-host" href="https://www.sharpa.com/">Sharpa</a>
-                          <p class="talk-title">Towards Generalizable Imitation via Scalable Data and Robust Policy.</p>
-                          <p class="talk-meta">Thanks <a href="https://openreview.net/profile?id=~Kaifeng_Zhang1">Kaifeng Zhang</a> for invitation.</p>
-                        </div>
-                      </li>
-                      <li>
-                        <time class="update-date" datetime="2025-08">Aug. 2025</time>
-                        <div class="talk-body">
-                          <a class="talk-host" href="https://www.3dcver.com/">3DCVer (3D视觉工坊)</a>
-                          <p class="talk-title">Towards Generalizable Imitation Learning from Human Demonstrations.</p>
-                          <p class="talk-meta"><a class="talk-replay" href="https://www.bilibili.com/video/BV1uwtPz1EzZ">Replay ↗</a></p>
-                        </div>
-                      </li>
-                      <li>
-                        <time class="update-date" datetime="2025-03">Mar. 2025</time>
-                        <div class="talk-body">
-                          <a class="talk-host" href="https://people.iiis.tsinghua.edu.cn/~gaoyang/yang-gao.weebly.com/index.html">THU Yang Gao Group</a>
-                          <p class="talk-title">Towards Generalizable Imitation Learning from Human Demonstrations.</p>
-                          <p class="talk-meta">Thanks <a href="https://alvinwen428.github.io/">Chuan Wen</a> for invitation.</p>
-                        </div>
-                      </li>
-                      <li>
-                        <time class="update-date" datetime="2024-11">Nov. 2024</time>
-                        <div class="talk-body">
-                          <a class="talk-host" href="https://course.zhidx.com/">Zhixingxing (智猩猩)</a>
-                          <p class="talk-title">Towards Efficient Robot Imitation Learning from Human Demonstrations.</p>
-                          <p class="talk-meta"><a class="talk-replay" href="https://www.bilibili.com/video/BV1gwiBYXErh">Replay ↗</a></p>
-                        </div>
-                      </li>
-                      <li>
-                        <time class="update-date" datetime="2024-03">Mar. 2024</time>
-                        <div class="talk-body">
-                          <a class="talk-host" href="https://www.echoaitalk.com/work/s1e07">Echo AI Talk</a>
-                          <p class="talk-title">Towards Efficient Robot Imitation Learning from Human Demonstrations.</p>
-                          <p class="talk-meta">Thanks <a href="https://yinzhenfei.github.io/">Zhenfei Yin</a> for invitation. <a class="talk-replay" href="https://www.youtube.com/watch?v=46YvkX_a1Ig">Replay ↗</a></p>
-                        </div>
-                      </li>
-                    </ul>
-                    <button type="button" class="news-toggle" id="talksToggle" aria-controls="talksList" aria-expanded="false" hidden>
-                      <span class="news-toggle-label">Earlier talks</span>
-                      <svg class="news-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                  </li>
+                  <li>
+                    <time class="update-date" datetime="2025-09">Sept. 2025</time>
+                    <div class="talk-body">
+                      <p class="talk-title">Towards Generalizable Imitation via Scalable Data and Robust Policy.</p>
+                      <a class="talk-host" href="https://www.shenlanxueyuan.com/open/course/295">Shenlanxueyuan (深蓝学院)</a>
+                    </div>
+                  </li>
+                  <li>
+                    <time class="update-date" datetime="2025-09">Sept. 2025</time>
+                    <div class="talk-body">
+                      <p class="talk-title">Building Capable and Generalizable Policies for Robotic Manipulation.</p>
+                      <a class="talk-host" href="https://www.galbot.com/">Galbot</a>
+                      <p class="talk-meta">Thanks Caowei Meng for invitation.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <time class="update-date" datetime="2025-08">Aug. 2025</time>
+                    <div class="talk-body">
+                      <p class="talk-title">Towards Generalizable Imitation via Scalable Data and Robust Policy.</p>
+                      <a class="talk-host" href="https://www.sharpa.com/">Sharpa</a>
+                      <p class="talk-meta">Thanks <a href="https://openreview.net/profile?id=~Kaifeng_Zhang1">Kaifeng Zhang</a> for invitation.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <time class="update-date" datetime="2025-08">Aug. 2025</time>
+                    <div class="talk-body">
+                      <p class="talk-title">Towards Generalizable Imitation Learning from Human Demonstrations.</p>
+                      <a class="talk-host" href="https://www.3dcver.com/">3DCVer (3D视觉工坊)</a>
+                      <p class="talk-meta"><a class="talk-replay" href="https://www.bilibili.com/video/BV1uwtPz1EzZ">Replay ↗</a></p>
+                    </div>
+                  </li>
+                  <li>
+                    <time class="update-date" datetime="2025-03">Mar. 2025</time>
+                    <div class="talk-body">
+                      <p class="talk-title">Towards Generalizable Imitation Learning from Human Demonstrations.</p>
+                      <a class="talk-host" href="https://people.iiis.tsinghua.edu.cn/~gaoyang/yang-gao.weebly.com/index.html">THU Yang Gao Group</a>
+                      <p class="talk-meta">Thanks <a href="https://alvinwen428.github.io/">Chuan Wen</a> for invitation.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <time class="update-date" datetime="2024-11">Nov. 2024</time>
+                    <div class="talk-body">
+                      <p class="talk-title">Towards Efficient Robot Imitation Learning from Human Demonstrations.</p>
+                      <a class="talk-host" href="https://course.zhidx.com/">Zhixingxing (智猩猩)</a>
+                      <p class="talk-meta"><a class="talk-replay" href="https://www.bilibili.com/video/BV1gwiBYXErh">Replay ↗</a></p>
+                    </div>
+                  </li>
+                  <li>
+                    <time class="update-date" datetime="2024-03">Mar. 2024</time>
+                    <div class="talk-body">
+                      <p class="talk-title">Towards Efficient Robot Imitation Learning from Human Demonstrations.</p>
+                      <a class="talk-host" href="https://www.echoaitalk.com/work/s1e07">Echo AI Talk</a>
+                      <p class="talk-meta">Thanks <a href="https://yinzhenfei.github.io/">Zhenfei Yin</a> for invitation. <a class="talk-replay" href="https://www.youtube.com/watch?v=46YvkX_a1Ig">Replay ↗</a></p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+            </section>
             <table id="section-collab" class="site-section" style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;">
               <tbody>
                 <tr>
