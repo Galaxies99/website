@@ -117,8 +117,8 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site/scripts
-          cp -R CNAME index.html stylesheet.css effects.css mobile.css data images history notes s2i FoAR ved _site/
-          cp scripts/site-effects.js _site/scripts/
+          cp -R CNAME index.html stylesheet.css effects.css mobile.css data images gallery history notes s2i FoAR ved _site/
+          cp scripts/site-effects.js scripts/publication-views.js _site/scripts/
           find _site/ved/resources/videos/plate -maxdepth 1 -type f -name '*.mp4' -delete
           find _site/ved/resources/videos/human -mindepth 2 -maxdepth 2 -type f -name '*.mp4' ! -path '*/web/*' -delete
           touch _site/.nojekyll

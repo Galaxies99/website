@@ -27,9 +27,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/lato/v15/S6uyw4BMUTPHjx4wXiWtFCc.woff2" crossorigin/>
     <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/lato/v15/S6u9w4BMUTPHh6UVSwiPGQ3q5d0.woff2" crossorigin/>
-    <link href="stylesheet.css?v=27" rel="stylesheet" type="text/css"/>
+    <link href="stylesheet.css?v=29" rel="stylesheet" type="text/css"/>
     <link href="effects.css?v=3" rel="stylesheet" type="text/css"/>
     <link href="mobile.css?v=5" rel="stylesheet" type="text/css"/>
+    <script type="module" src="scripts/publication-views.js"></script>
     <script src="scripts/site-effects.js?v=3" defer></script>
     <link href="images/icon.ico" rel="icon"/>
     <script>
@@ -52,7 +53,7 @@
             <div class="site-nav-links" id="siteNavLinks">
               <a href="#top">About</a>
               <a href="#section-news">News</a>
-              <a href="#section-publications">Publications</a>
+              <a href="#section-publications">Research</a>
               <a href="#section-talks">Talks</a>
             </div>
             <span class="site-nav-scroll-hint" aria-hidden="true">›</span>
@@ -147,24 +148,34 @@
                 </tr>
               </tbody>
             </table>
-            <table id="section-publications" class="site-section publications-table" style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;">
+            <section id="section-publications" class="site-section" aria-labelledby="publications-title">
+              <header class="publication-view-header">
+                <div class="publications-heading-row">
+                  <div class="research-view-controls">
+                    <h2 class="section-title" id="publications-title">
+                       Research<span class="pub-total-count" id="pubTotalCount" aria-label="total publications"></span>
+                    </h2>
+                    <div id="publication-tabs" role="tablist" aria-label="Research view" hidden>
+                      <button type="button" role="tab" id="list-tab" aria-selected="true" aria-controls="publication-list">List</button>
+                      <button type="button" role="tab" id="gallery-tab" aria-selected="false" aria-controls="publication-gallery" tabindex="-1">Gallery</button>
+                    </div>
+                  </div>
+                  <!-- scholar-stats:start -->
+                  <a class="scholar-stats" href="https://scholar.google.com/citations?user=Kyio_RAAAAAJ&amp;hl=en" title="Google Scholar · All-time metrics · Updated 2026-11-29 14:31 UTC"><span class="scholar-stat"><strong>6,009</strong> citations</span> <span class="scholar-stats-separator" aria-hidden="true">·</span> <span class="scholar-stat">h-index <strong>17</strong></span></a>
+                  <!-- scholar-stats:end -->
+                </div>
+                <p class="publications-legend">
+                  * denotes equal contribution. # denotes corresponding author(s).
+                  <span class="publications-summary" id="publicationsSummary" aria-live="polite"></span>
+                </p>
+              </header>
+              <div id="publication-list" role="tabpanel" aria-labelledby="list-tab">
+            <table class="site-section publications-table" style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;">
               <tbody>
                 <tr class="publications-head-row">
                   <td class="publications-head-cell" colspan="2" style="padding:20px;width:100%;vertical-align:middle">
-                    <div class="publications-heading-row">
-                      <h2 class="section-title">
-                         Publications<span class="pub-total-count" id="pubTotalCount" aria-label="total publications"></span>
-                      </h2>
-                      <!-- scholar-stats:start -->
-                      <a class="scholar-stats" href="https://scholar.google.com/citations?user=Kyio_RAAAAAJ&amp;hl=en" title="Google Scholar · All-time metrics · Updated 2026-11-29 14:31 UTC"><span class="scholar-stat"><strong>6,009</strong> citations</span> <span class="scholar-stats-separator" aria-hidden="true">·</span> <span class="scholar-stat">h-index <strong>17</strong></span></a>
-                      <!-- scholar-stats:end -->
-                    </div>
-                    <p class="publications-legend">
-                       * denotes equal contribution. # denotes corresponding author(s).
-                       <span class="publications-summary" id="publicationsSummary" aria-live="polite"></span>
-                    </p>
                     <div class="publications-filter" id="publicationsFilter" aria-label="Filter publications">
-                      <div class="publications-view" role="group" aria-label="Publication view" hidden>
+                      <div class="publications-view" role="group" aria-label="Publication selection" hidden>
                         <button type="button" class="pub-filter-btn pub-filter-btn-selected is-active" data-filter="selected" aria-pressed="true">Selected</button>
                         <button type="button" class="pub-filter-btn" data-filter="show-all" aria-pressed="false">All</button>
                       </div>
@@ -200,7 +211,7 @@
                   </td>
                 </tr>
 
-                <tr>
+                <tr data-research-paper="flexwam">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -233,7 +244,7 @@
                   </td>
                 </tr>
 
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="fp2" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -273,7 +284,7 @@
                   </td>
                 </tr>
 
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="ved" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -305,7 +316,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="hint">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -338,7 +349,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="mate" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -370,7 +381,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="anydexrt" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -409,7 +420,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="forcepolicy" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -441,7 +452,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="chronoflow">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -473,7 +484,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="lidea">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -505,7 +516,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="x-imitator">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -538,7 +549,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="histrise" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -570,7 +581,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="dqrise" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -602,7 +613,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="anydexgrasp">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -634,7 +645,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="airexo2" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -667,7 +678,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="kdil">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -699,7 +710,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="sime">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -731,7 +742,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="dense">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -764,7 +775,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="foar" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -800,7 +811,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="mba">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -837,7 +848,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="cage" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -870,7 +881,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="s2i">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -903,7 +914,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="rise" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -936,7 +947,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="oxe" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -970,7 +981,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="airexo" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -1003,7 +1014,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="rh20t" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -1036,7 +1047,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="handover">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -1069,7 +1080,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="reactive">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -1101,7 +1112,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="anygrasp" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -1139,7 +1150,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr bgcolor="#ffffd0" class="paper-row-selected">
+                <tr data-research-paper="transcg" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -1176,7 +1187,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr>
+                <tr data-research-paper="graspness">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
@@ -1210,6 +1221,58 @@
                 </tr>
               </tbody>
             </table>
+              </div>
+              <div id="publication-gallery" role="tabpanel" aria-labelledby="gallery-tab" hidden>
+                <div id="gallery-host"></div>
+                <template id="gallery-template">
+                  <section id="timeline" class="timeline" aria-labelledby="timeline-title">
+                    <header class="timeline-head"><h2 id="timeline-title">Timeline</h2>
+                      <div class="time-controls">
+                        <input type="range" id="timeline-year" min="2021" max="2026" value="2026" step="1" aria-label="Show research through year">
+                        <output for="timeline-year" id="year-label">2026</output>
+                      </div>
+                    </header>
+                    <div class="chart-wrap">
+                      <p id="chart-key" class="sr-only">Choose a direction to see its demo or a year marker to browse papers. Diamonds mark research starts. Wider bands indicate more publications.</p>
+                      <svg id="chart" role="group" aria-label="Research directions by year" aria-describedby="chart-key"></svg>
+                      <div id="chart-hint" hidden aria-hidden="true"></div>
+                    </div>
+                    <div class="timeline-foot">
+                      <div class="year-papers"><h3 id="year-papers-title"></h3><div id="year-papers"></div></div>
+                      <div class="connections" hidden><h3>Related</h3><div id="bridges"></div></div>
+                    </div>
+                  </section>
+                  <section class="exhibit" id="exhibit" aria-labelledby="paper-name">
+                    <div class="player">
+                      <div id="media" class="screen"></div>
+                      <div id="transport" class="transport" hidden>
+                        <button type="button" id="play" aria-label="Play demonstration"><span class="play-icon" aria-hidden="true"></span></button>
+                        <span class="progress" aria-hidden="true"><i id="progress"></i></span>
+                        <span id="clock" class="mono"></span>
+                      </div>
+                    </div>
+                    <div class="folio">
+                      <div class="paper-summary">
+                        <div class="imprint"><span><i class="direction-dot"></i><span id="direction-name">Grasping</span></span></div>
+                        <div class="caption"><h2 id="paper-name" tabindex="-1">AnyGrasp</h2><p id="paper-title"></p></div>
+                        <div id="byline"></div>
+                      </div>
+                      <div class="paper-references">
+                        <div id="venue" class="venue-line"></div>
+                        <div id="paper-resources" class="resource-links"></div>
+                      </div>
+                    </div>
+                    <section class="works" aria-labelledby="selected-title">
+                      <h3 id="selected-title">Selected publications</h3><div id="selected" class="paper-list"></div>
+                      <button type="button" id="other-publications" aria-expanded="false" aria-controls="other" hidden>Other publications <span id="other-count"></span></button>
+                    </section>
+                  </section>
+                  <ul id="other" class="publication-grid" aria-labelledby="other-publications" hidden></ul>
+                  <p id="announcement" class="sr-only" role="status"></p>
+                </template>
+                <p class="gallery-status" role="status"></p>
+              </div>
+            </section>
             <!-- Selected Projects is retained here for future use.
             <table id="section-projects" class="site-section projects-table" style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;">
               <tbody>
