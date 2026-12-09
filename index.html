@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/lato/v15/S6uyw4BMUTPHjx4wXiWtFCc.woff2" crossorigin/>
     <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/lato/v15/S6u9w4BMUTPHh6UVSwiPGQ3q5d0.woff2" crossorigin/>
-    <link href="stylesheet.css?v=30" rel="stylesheet" type="text/css"/>
+    <link href="stylesheet.css?v=31" rel="stylesheet" type="text/css"/>
     <link href="effects.css?v=3" rel="stylesheet" type="text/css"/>
     <link href="mobile.css?v=6" rel="stylesheet" type="text/css"/>
     <script src="scripts/publication-views.js?v=2" defer></script>
@@ -1676,13 +1676,30 @@
                     <section id="section-billiards" class="misc-subsection" aria-labelledby="misc-billiards-title">
                       <h3 class="misc-subtitle" id="misc-billiards-title"><span aria-hidden="true">🎱</span> Billiards</h3>
                       <p class="misc-intro">I'm a fan of billiards (8-ball, 9-ball, 10-ball, and snooker).</p>
-                      <ul class="misc-achievements">
-                        <li><time class="update-date" datetime="2026">2026</time><span><b>🥈 Runner-up</b>, Shanghai Jiao Tong University Team Billiards Tournament (8-ball).</span></li>
-                        <li><time class="update-date" datetime="2025">2025</time><span><b>🥇 Champion</b>, Shanghai Jiao Tong University Team Billiards Tournament (8-ball).</span></li>
-                        <li><time class="update-date" datetime="2025">2025</time><span><b>🥈 Runner-up</b>, Shanghai Jiao Tong University Billiards Tournament (8-ball).</span></li>
-                        <li><time class="update-date" datetime="2024">2024</time><span><b>🥇 Champion</b>, Shanghai Jiao Tong University Team Billiards Tournament (8-ball).</span></li>
-                        <li><time class="update-date" datetime="2024">2024</time><span><b>🥇 Champion</b>, Shanghai Artificial Intelligence Laboratory Chinese 8-ball Tournament.</span></li>
-                      </ul>
+                      <div class="billiards-layout">
+                        <div class="billiards-gallery" role="group" aria-roledescription="carousel" aria-label="Billiards tournament photos">
+                          <div class="billiards-track" tabindex="0" role="group" aria-label="Tournament photos">
+                            <img id="billiards-photo-1" src="images/billiards/1.jpg" alt="Four players wearing medals beside a pool table" width="1440" height="1080" loading="lazy"/>
+                            <img id="billiards-photo-2" src="images/billiards/2.jpg" alt="A player receiving a trophy beside a green pool table" width="1920" height="1280" loading="lazy"/>
+                            <img id="billiards-photo-3" src="images/billiards/3.jpg" alt="Six players holding certificates behind a trophy" width="1740" height="1080" loading="lazy"/>
+                            <img id="billiards-photo-4" src="images/billiards/4.jpg" alt="A trophy and framed certificate beside the eight ball" width="1080" height="1080" loading="lazy"/>
+                            <img id="billiards-photo-5" src="images/billiards/5.jpg" alt="Five players posing with pool cues behind their trophy" width="1440" height="1080" loading="lazy"/>
+                          </div>
+                          <div class="billiards-controls" hidden>
+                            <span class="billiards-count"></span>
+                            <button type="button" class="billiards-prev" aria-label="Previous photo" title="Previous photo">‹</button>
+                            <button type="button" class="billiards-play"></button>
+                            <button type="button" class="billiards-next" aria-label="Next photo" title="Next photo">›</button>
+                          </div>
+                        </div>
+                        <ul class="misc-achievements">
+                          <li><a href="#billiards-photo-1"><time class="update-date" datetime="2024">2024</time><span><b>🥇 Champion</b>, Shanghai Jiao Tong University Team Billiards Tournament (8-ball).</span></a></li>
+                          <li><a href="#billiards-photo-2"><time class="update-date" datetime="2024">2024</time><span><b>🥇 Champion</b>, Shanghai Artificial Intelligence Laboratory Chinese 8-ball Tournament.</span></a></li>
+                          <li><a href="#billiards-photo-3"><time class="update-date" datetime="2025">2025</time><span><b>🥇 Champion</b>, Shanghai Jiao Tong University Team Billiards Tournament (8-ball).</span></a></li>
+                          <li><a href="#billiards-photo-4"><time class="update-date" datetime="2025">2025</time><span><b>🥈 Runner-up</b>, Shanghai Jiao Tong University Billiards Tournament (8-ball).</span></a></li>
+                          <li><a href="#billiards-photo-5"><time class="update-date" datetime="2026">2026</time><span><b>🥈 Runner-up</b>, Shanghai Jiao Tong University Team Billiards Tournament (8-ball).</span></a></li>
+                        </ul>
+                      </div>
                     </section>
                     <section id="section-notes" class="misc-subsection" aria-labelledby="misc-notes-title">
                       <h3 class="misc-subtitle" id="misc-notes-title"><span aria-hidden="true">🎓</span> Teaching</h3>
@@ -2412,6 +2429,90 @@
         toggle.hidden = false;
         render();
       });
+    })();
+
+    (function() {
+      var layout = document.querySelector('.billiards-layout');
+      var track = layout.querySelector('.billiards-track');
+      var awards = Array.from(layout.querySelectorAll('.misc-achievements a'));
+      var controls = layout.querySelector('.billiards-controls');
+      var count = controls.querySelector('.billiards-count');
+      var play = controls.querySelector('.billiards-play');
+      var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var playing = !motion.matches;
+      var visible = false;
+      var current = 0;
+      var timer, scrollTimer;
+
+      function markCurrent(index) {
+        current = index;
+        awards.forEach(function(award, i) {
+          if (i === index) award.setAttribute('aria-current', 'true');
+          else award.removeAttribute('aria-current');
+        });
+        count.textContent = 'Photo ' + (index + 1) + ' / ' + awards.length;
+      }
+
+      function show(index) {
+        var next = (index + awards.length) % awards.length;
+        var slide = !motion.matches && Math.abs(next - current) === 1;
+        markCurrent(next);
+        track.scrollTo({ left: next * track.getBoundingClientRect().width, behavior: slide ? 'smooth' : 'instant' });
+      }
+
+      function updatePlayback() {
+        clearInterval(timer);
+        play.textContent = playing ? 'Pause' : 'Play';
+        play.setAttribute('aria-label', playing ? 'Pause slideshow' : 'Play slideshow');
+        count.setAttribute('aria-live', playing ? 'off' : 'polite');
+        if (playing && visible && !document.hidden) {
+          timer = setInterval(function() { show(current + 1); }, 5000);
+        }
+      }
+
+      function pause() {
+        playing = false;
+        updatePlayback();
+      }
+
+      awards.forEach(function(award, index) {
+        award.addEventListener('click', function(event) {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          pause();
+          show(index);
+        });
+      });
+      controls.querySelector('.billiards-prev').onclick = function() { pause(); show(current - 1); };
+      controls.querySelector('.billiards-next').onclick = function() { pause(); show(current + 1); };
+      play.onclick = function() { playing = !playing; updatePlayback(); };
+      track.addEventListener('pointerdown', pause);
+      track.addEventListener('keydown', function(event) {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        pause();
+        show(current + (event.key === 'ArrowLeft' ? -1 : 1));
+      });
+      layout.addEventListener('focusin', function(event) {
+        if (event.target !== play && event.target.matches(':focus-visible')) pause();
+      });
+      track.addEventListener('scroll', function() {
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(function() {
+          var index = Math.round(track.scrollLeft / track.getBoundingClientRect().width);
+          if (index !== current) markCurrent(index);
+        }, 100);
+      }, { passive: true });
+
+      new IntersectionObserver(function(entries) {
+        visible = entries[0].isIntersecting;
+        updatePlayback();
+      }).observe(track);
+      document.addEventListener('visibilitychange', updatePlayback);
+      motion.addEventListener('change', function() { if (motion.matches) pause(); });
+      markCurrent(0);
+      updatePlayback();
+      controls.hidden = false;
     })();
 
     (function() {

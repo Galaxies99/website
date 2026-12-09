@@ -4926,19 +4926,89 @@ html[data-theme="dark"] #top .paper-venue em.venue-journal {
   text-align: right;
 }
 
+.billiards-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 20px;
+}
+
+.billiards-track {
+  display: flex;
+  contain: inline-size;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: 8px;
+  background: var(--muted-bg);
+}
+
+.billiards-track img {
+  flex: 0 0 100%;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  scroll-snap-align: start;
+}
+
+.billiards-controls:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--ink-600);
+  font: 500 12px/1.4 var(--font-interface);
+}
+
+.billiards-count { margin-right: auto; font-variant-numeric: tabular-nums; }
+.billiards-controls button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 7px;
+  border: 1px solid var(--card-separator);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink-body);
+  font: inherit;
+  cursor: pointer;
+}
+
+.billiards-controls .billiards-play { min-width: 50px; }
+.billiards-controls .billiards-prev, .billiards-controls .billiards-next { font-size: 21px; }
+.billiards-controls button:hover { background: var(--muted-bg); }
+
 #top .misc-achievements {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-#top .misc-achievements > li {
+#top .misc-achievements > li { margin: 0; }
+#top .misc-achievements a {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
-  gap: 12px;
-  padding: 6px 0;
-  margin: 0;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  color: var(--ink-body);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+#top .misc-achievements a:hover { background: var(--muted-bg); }
+#top .misc-achievements a[aria-current="true"] {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 640px) {
+  .billiards-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .billiards-gallery { width: 100%; max-width: 400px; justify-self: center; }
 }
 
 /* Semantic headings preserve the existing editorial hierarchy. */
@@ -5069,8 +5139,7 @@ html[data-theme="dark"] #top .paper-venue em.venue-journal {
 }
 
 @media (max-width: 640px) {
-  #top .teaching-list > li,
-  #top .misc-achievements > li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  #top .teaching-list > li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .teaching-term { text-align: left; }
   #top .news-toggle { margin-left: 0; }
   .site-footer-row { grid-template-columns: 1fr auto; gap: 12px; }
