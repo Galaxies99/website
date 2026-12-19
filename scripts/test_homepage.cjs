@@ -85,7 +85,8 @@ const expectedPapers = [
     assert.deepEqual(await page.locator('#publication-tabs button').allTextContents(), ['Gallery', 'List']);
     assert.equal(await page.locator('#gallery-tab').getAttribute('aria-selected'), 'true');
     await page.locator('#gallery-host #chart [data-label]').first().waitFor();
-    assert.equal(await page.locator('#gallery-host #paper-name').textContent(), 'AnyGrasp');
+    assert.equal(await page.locator('#gallery-host #paper-name').textContent(), 'FP2');
+    assert.ok(await page.locator('#gallery-host #auto-next').isChecked());
     await page.keyboard.press('Tab');
     assert.ok(await page.locator('.skip-link').evaluate(el => el === document.activeElement));
     await page.keyboard.press('Enter');
@@ -407,10 +408,12 @@ const expectedPapers = [
     assert.equal(await gallery.locator('#year-papers-title').textContent(), initialYear);
     await gallery.locator('#chart [data-label="data"]').hover();
     await gallery.locator('.rail-group[data-theme="policy"] [data-year="2025"][data-kind="other"]').hover();
-    assert.equal(await gallery.locator('#chart [aria-pressed="true"]').getAttribute('data-label'), 'grasping');
-    assert.equal(await gallery.locator('#paper-name').textContent(), 'AnyGrasp');
+    assert.equal(await gallery.locator('#chart [aria-pressed="true"]').getAttribute('data-label'), 'physical');
+    assert.equal(await gallery.locator('#paper-name').textContent(), 'FP2');
     await gallery.locator('#chart [data-label="data"]').click();
     assert.equal(await gallery.locator('#paper-name').textContent(), 'AirExo');
+    assert.ok(!await gallery.locator('#auto-next').isChecked());
+    assert.ok(await gallery.locator('video').evaluate(video => video.loop));
     await gallery.locator('#paper-options [data-paper="oxe"]').click();
     assert.deepEqual(await exhibitSize(), initialExhibitSize);
     const oxeRow = page.locator('tr[data-research-paper="oxe"]');
@@ -844,6 +847,21 @@ const expectedPapers = [
     await filePreview.goto(pathToFileURL(path.resolve(__dirname, '../index.html')).href);
     assert.equal(await filePreview.getByRole('tab', {name: 'Gallery'}).getAttribute('aria-selected'), 'true');
     const fileGallery = filePreview.locator('#gallery-host');
+    await fileGallery.locator('#media video').waitFor();
+    assert.equal(await fileGallery.locator('#paper-name').textContent(), 'FP2');
+    assert.ok(!await fileGallery.locator('#auto-next').isChecked());
+    assert.ok(await fileGallery.locator('video').evaluate(video => video.paused));
+    await filePreview.emulateMedia({ reducedMotion: 'no-preference' });
+    await fileGallery.locator('#auto-next').check();
+    await fileGallery.locator('#media video').evaluate(async video => {
+      if (video.readyState < 1) await new Promise(resolve => video.addEventListener('loadedmetadata', resolve, {once: true}));
+      video.currentTime = video.duration - 0.25;
+    });
+    await fileGallery.locator('#paper-name').getByText('VED', {exact: true}).waitFor();
+    assert.equal(await fileGallery.locator('#direction-name').textContent(), 'Scalable Data');
+    assert.equal(await fileGallery.locator('#year-papers [aria-pressed="true"]').textContent(), 'VED');
+    await fileGallery.locator('#timeline-year').press('ArrowLeft');
+    assert.ok(!await fileGallery.locator('#auto-next').isChecked());
     await fileGallery.locator('#chart [data-label="data"]').click();
     assert.equal(await fileGallery.locator('#paper-name').textContent(), 'AirExo');
     await filePreview.waitForFunction(() => document.querySelector('#gallery-host').shadowRoot?.querySelector('video')?.videoWidth > 0);

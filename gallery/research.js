@@ -10,16 +10,22 @@ researchGallery.mount = function(root, publications) {
   const modes = [...root.querySelectorAll('.gallery-modes button')];
   const lastChoice = new Map();
   const playButton = byId('play');
+  const autoNext = byId('auto-next');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const allPapers = theme => [...theme.selected, ...theme.other];
   const yearOf = id => Number(papers[id].venue.match(/\d{4}/)[0]);
   const ownerOf = id => themes.find(theme => allPapers(theme).includes(id));
+  // Keep the homepage order for papers published in the same year.
+  const playlist = Object.keys(papers)
+    .filter(id => papers[id].kind === 'selected')
+    .sort((a, b) => yearOf(b) - yearOf(a));
 
   let currentTheme;
   let currentPaper;
   let video;
   let onScreen = false;
   let wantsPlayback = !reducedMotion.matches;
+  autoNext.checked = !reducedMotion.matches;
 
   for (const button of modes) {
     button.addEventListener('click', () => {
@@ -60,10 +66,33 @@ researchGallery.mount = function(root, publications) {
     }));
   }
 
+  function revealSelection(list) {
+    if (list.scrollWidth <= list.clientWidth) return;
+    const active = list.querySelector('[aria-pressed="true"]');
+    if (!active) return;
+    const bounds = list.getBoundingClientRect();
+    const {left, right} = active.getBoundingClientRect();
+    list.scrollLeft += Math.min(0, left - bounds.left) + Math.max(0, right - bounds.right);
+  }
+
+  function stopRotation() {
+    autoNext.checked = false;
+    if (video) video.loop = true;
+  }
+
   function syncPlayback() {
     if (!video) return;
-    if (onScreen && !document.hidden && wantsPlayback) video.play().catch(() => {});
-    else video.pause();
+    video.loop = !autoNext.checked;
+    if (!onScreen || document.hidden || !wantsPlayback) {
+      video.pause();
+      return;
+    }
+    if (autoNext.checked && video.ended) {
+      const next = playlist[(playlist.indexOf(currentPaper) + 1) % playlist.length];
+      choose(ownerOf(next), next, {automatic: true});
+      return;
+    }
+    video.play().catch(() => {});
   }
 
   function updateTransport() {
@@ -91,11 +120,13 @@ researchGallery.mount = function(root, publications) {
     if (isVideo) {
       video = media;
       video.muted = true;
-      video.loop = true;
       video.playsInline = true;
       video.preload = 'auto';
       video.setAttribute('aria-label', paper.name + ' experiment');
       for (const event of ['play', 'pause', 'timeupdate', 'loadedmetadata']) video.addEventListener(event, updateTransport);
+      video.addEventListener('ended', () => {
+        if (media === video) syncPlayback();
+      });
     } else {
       media.alt = paper.name + ' project teaser';
       media.dataset.paper = id;
@@ -115,7 +146,8 @@ researchGallery.mount = function(root, publications) {
     syncPlayback();
   }
 
-  function choose(theme, id, {preserveYear = false} = {}) {
+  function choose(theme, id, {preserveYear = false, automatic = false} = {}) {
+    if (!automatic) stopRotation();
     const paper = papers[id];
     if (currentTheme !== theme || papers[currentPaper]?.kind !== paper.kind) {
       showOptions(theme, paper.kind);
@@ -128,14 +160,9 @@ researchGallery.mount = function(root, publications) {
       byId('exhibit').dataset.mode = paper.kind;
       byId('direction-name').textContent = theme.name;
       for (const button of options.children) {
-        const active = button.dataset.paper === id;
-        button.setAttribute('aria-pressed', String(active));
-        if (active && options.scrollWidth > options.clientWidth) {
-          const bounds = options.getBoundingClientRect();
-          const {left, right} = button.getBoundingClientRect();
-          options.scrollLeft += Math.min(0, left - bounds.left) + Math.max(0, right - bounds.right);
-        }
+        button.setAttribute('aria-pressed', String(button.dataset.paper === id));
       }
+      revealSelection(options);
       byId('paper-name').closest('.paper-summary').scrollTop = 0;
       renderVenue(byId('venue'), paper);
       byId('paper-name').textContent = paper.shortName || paper.name;
@@ -154,9 +181,16 @@ researchGallery.mount = function(root, publications) {
       showMedia(paper, id);
     }
     selectOnTimeline(theme, id, preserveYear);
-    byId('announcement').textContent = theme.name + '. ' + papers[id].name + '.';
+    revealSelection(byId('year-papers'));
+    if (!automatic) byId('announcement').textContent = theme.name + '. ' + paper.name + '.';
   }
 
+  autoNext.addEventListener('change', syncPlayback);
+  byId('timeline-year').addEventListener('input', stopRotation);
+  root.addEventListener('focusin', event => {
+    // Keep focused links and timeline controls in place while the visitor browses.
+    if (!event.target.closest('.transport')) stopRotation();
+  });
   playButton.addEventListener('click', () => {
     if (!video) return;
     wantsPlayback = video.paused;
@@ -164,6 +198,7 @@ researchGallery.mount = function(root, publications) {
   });
   reducedMotion.addEventListener('change', () => {
     wantsPlayback = !reducedMotion.matches;
+    if (reducedMotion.matches) stopRotation();
     syncPlayback();
   });
   document.addEventListener('visibilitychange', syncPlayback);
@@ -173,5 +208,6 @@ researchGallery.mount = function(root, publications) {
   }, {threshold: [0, .12]}).observe(screen);
 
   const selectOnTimeline = createResearchTimeline(papers, byId, choose, yearOf, ownerOf);
-  choose(themes[0], themes[0].featured, {preserveYear: true});
+  const first = playlist[0];
+  choose(ownerOf(first), first, {automatic: true});
 };

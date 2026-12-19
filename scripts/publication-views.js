@@ -30,7 +30,7 @@ const researchGallery = {assetBase: new URL('../gallery/', document.currentScrip
     const root = host.shadowRoot || host.attachShadow({mode: 'open'});
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = new URL('research.css', researchGallery.assetBase);
+    style.href = new URL('research.css' + version, researchGallery.assetBase);
     const styleReady = new Promise((resolve, reject) => {
       style.onload = resolve;
       style.onerror = reject;

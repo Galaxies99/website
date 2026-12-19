@@ -23,6 +23,15 @@ a { color: inherit; text-underline-offset: .24em; }
 .screen .media-error { max-width: 80%; color: white; text-align: center; }
 .transport { display: flex; align-items: center; gap: 12px; padding: 0 13px; }
 .transport .mono { font-size: .76rem; color: #d5dcd7; }
+.auto-next { display: inline-flex; align-items: center; gap: 6px; height: 100%; white-space: nowrap; font-size: .75rem; cursor: pointer; }
+#auto-next { appearance: none; width: 24px; height: 14px; margin: 0; border-radius: 7px; padding: 2px; background: #58615f; cursor: pointer; }
+#auto-next::before { content: ''; display: block; width: 10px; height: 10px; border-radius: 50%; background: white; }
+#auto-next:checked { background: #8cdfc7; }
+#auto-next:checked::before { transform: translateX(10px); background: #101514; }
+#auto-next:focus-visible { outline: 2px solid white; }
+@container (max-width: 380px) {
+  .transport { gap: 7px; padding-inline: 5px 9px; }
+}
 #play { display: grid; place-items: center; width: 30px; height: 30px; border: none; background: transparent; color: white; }
 .play-icon { width: 0; height: 0; border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
 #play.playing .play-icon { width: 9px; height: 11px; border: 0; border-inline: 3px solid currentColor; }

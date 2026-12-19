@@ -30,7 +30,7 @@
     <link href="stylesheet.css?v=31" rel="stylesheet" type="text/css"/>
     <link href="effects.css?v=3" rel="stylesheet" type="text/css"/>
     <link href="mobile.css?v=6" rel="stylesheet" type="text/css"/>
-    <script src="scripts/publication-views.js?v=2" defer></script>
+    <script src="scripts/publication-views.js?v=3" defer></script>
     <script src="scripts/site-effects.js?v=4" defer></script>
     <link href="images/icon.ico" rel="icon"/>
     <script>
@@ -1257,12 +1257,15 @@
                         <button type="button" id="play" aria-label="Play demonstration"><span class="play-icon" aria-hidden="true"></span></button>
                         <span class="progress" aria-hidden="true"><i id="progress"></i></span>
                         <span id="clock" class="mono"></span>
+                        <label class="auto-next" title="Play the next selected paper when this demo ends">
+                          Auto-next <input id="auto-next" type="checkbox" role="switch">
+                        </label>
                       </div>
                     </div>
                     <div class="folio">
                       <div class="paper-summary">
-                        <div class="imprint"><span><i class="direction-dot"></i><span id="direction-name">Grasping</span></span></div>
-                        <div class="caption"><h2 id="paper-name">AnyGrasp</h2><p id="paper-title"></p></div>
+                        <div class="imprint"><span><i class="direction-dot"></i><span id="direction-name"></span></span></div>
+                        <div class="caption"><h2 id="paper-name"></h2><p id="paper-title"></p></div>
                         <div id="byline"></div>
                       </div>
                       <div class="paper-references">
