@@ -103,6 +103,10 @@ const expectedPapers = [
     const flexwam = page.locator('#section-publications tr').filter({ has: page.locator('papertitle', { hasText: 'FlexWAM:' }) });
     assert.equal(await flexwam.count(), 1);
     assert.equal(await flexwam.isVisible(), false, 'FlexWAM must not appear in Selected');
+    const hintRow = page.locator('tr[data-research-paper="hint"]');
+    assert.ok(await hintRow.isVisible(), 'HINT must appear in the default Selected view');
+    assert.equal((await hintRow.locator('.paper-authors').innerText()).trim(),
+      'Mingyu Mei, Haojie Xu, Hongjie Fang#, Shihao Jin, Zibo Dai, Qihao Cheng, Zhengrui Lv, Shirun Tang, Ding Pan, Guang Chen, Xinyue Zhao, Hui-liang Shen, Cewu Lu, Zaixing He#');
     const openXEmbodiment = page.locator('#section-publications tr').filter({ has: page.locator('papertitle', { hasText: 'Open X-Embodiment:' }) });
     assert.equal(await openXEmbodiment.count(), 1);
     assert.ok(await openXEmbodiment.evaluate(row => row.classList.contains('paper-row-selected')), 'Open X-Embodiment must be Selected');
@@ -247,7 +251,7 @@ const expectedPapers = [
       assert.equal(citation.label, `${accessibleCount}. ${tooltip}`, `${row.title}: full accessible citation label`);
     }
     assert.equal(paperRows.find(row => row.citations[0]?.id === 'hC7cP41nSMkC').title,
-      'HINT: Human-Intent Inception for Agentic Robot Manipulation');
+      'HINT: Efficient Agent-Policy Coordination with Grounded Intent Steering for Robotic Manipulation');
     assert.equal(paperRows.find(row => row.citations[0]?.id === 'HDshCWvjkbEC').title,
       'FlexWAM: Learning Flexible Visual Routing for World Action Models');
     assert.match(scholarStats.papers.HDshCWvjkbEC.title, /^FlexWAM:/,
@@ -344,6 +348,7 @@ const expectedPapers = [
     check('Selected remains the default; All reveals every paper and citation; citation links support visible keyboard focus');
 
     await page.locator('#pubRoleFilter').selectOption('corresponding');
+    assert.ok(await hintRow.isVisible(), 'HINT must match the corresponding author filter');
     await page.locator('#pubTopicDropdown summary').click();
     await page.locator('[data-filter="Human Video"]').click();
     assert.equal(await visiblePapers(), 0);
@@ -430,6 +435,10 @@ const expectedPapers = [
     assert.equal(await gallery.locator('#paper-name').textContent(), 'Open X-Embodiment');
     const policyMarkers = gallery.locator('.rail-group[data-theme="policy"]');
     await gallery.locator('#chart [data-label="policy"]').click();
+    await gallery.locator('#paper-options [data-paper="hint"]').click();
+    assert.equal(await gallery.locator('#selected-mode').getAttribute('aria-pressed'), 'true');
+    assert.match(await gallery.locator('#media video').getAttribute('src'), /\/gallery\/media\/hint\.mp4$/);
+    assert.equal(await gallery.locator('#byline b').textContent(), 'Hongjie Fang#');
     await policyMarkers.locator('[data-year="2025"][data-kind="other"]').click();
     assert.deepEqual(await gallery.locator('#bridges button').allTextContents(), ['AirExo-2']);
     const timelineHeight = (await gallery.locator('#timeline').boundingBox()).height;

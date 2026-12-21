@@ -39,13 +39,13 @@ researchGallery.themes = [
     "name": "Manipulation Policy",
     "featured": "histrise",
     "selected": [
+      "hint",
       "histrise",
       "cage",
       "rise"
     ],
     "other": [
       "flexwam",
-      "hint",
       "chronoflow",
       "x-imitator",
       "kdil",
@@ -98,7 +98,7 @@ researchGallery.previews = {
   },
   "hint": {
     "name": "HINT",
-    "teaser": "../images/research/hint.jpg"
+    "media": "media/hint.mp4"
   },
   "mate": {
     "name": "MATE",

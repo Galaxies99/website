@@ -30,7 +30,7 @@
     <link href="stylesheet.css?v=31" rel="stylesheet" type="text/css"/>
     <link href="effects.css?v=3" rel="stylesheet" type="text/css"/>
     <link href="mobile.css?v=6" rel="stylesheet" type="text/css"/>
-    <script src="scripts/publication-views.js?v=3" defer></script>
+    <script src="scripts/publication-views.js?v=4" defer></script>
     <script src="scripts/site-effects.js?v=4" defer></script>
     <link href="images/icon.ico" rel="icon"/>
     <script>
@@ -316,11 +316,11 @@
                     </p>
                   </td>
                 </tr>
-                <tr data-research-paper="hint">
+                <tr data-research-paper="hint" bgcolor="#ffffd0" class="paper-row-selected">
                   <td class="paper-media-cell" style="padding:20px;width:25%;vertical-align:middle">
                     <div class="paper-media-stack">
                       <div class="paper-media-figure">
-                         <img src="images/research/hint.jpg" width="160" loading="lazy" decoding="async" alt="HINT teaser"/>
+                         <img src="images/research/hint.jpg?v=2" width="160" loading="lazy" decoding="async" alt="HINT coordinates reasoning and visual tracking to guide a robot through sorting, peg insertion, and word spelling."/>
                       </div>
                       <div class="paper-tags-overlay">
                          <span class="paper-tag paper-tag-policy">Imitation Learning</span> <span class="paper-tag paper-tag-policy">Multimodal Learning</span> <span class="paper-tag paper-tag-manipulation">Agentic Manipulation</span> <span class="paper-tag paper-tag-other">Reasoning</span> <span class="paper-tag paper-tag-other">Generalization</span>
@@ -334,18 +334,17 @@
                       </em>
                       <!-- paper-citations:hC7cP41nSMkC:start --><a class="paper-citations" data-scholar-id="hC7cP41nSMkC" href="https://scholar.google.com/citations?view_op=view_citation&amp;hl=en&amp;user=Kyio_RAAAAAJ&amp;citation_for_view=Kyio_RAAAAAJ%3AhC7cP41nSMkC" title="Google Scholar · Updated 2026-11-29 14:31 UTC" aria-label="1 citation. Google Scholar · Updated 2026-11-29 14:31 UTC">1</a><!-- paper-citations:hC7cP41nSMkC:end -->
                     </div>
-                    <papertitle>
-                       <a href="https://robot-hint.github.io/">HINT: Human-Intent Inception for Agentic Robot Manipulation</a>
+                    <papertitle style="text-wrap: balance">
+                       <a href="https://robot-hint.github.io/">HINT: Efficient Agent-Policy Coordination with Grounded Intent Steering for Robotic Manipulation</a>
                     </papertitle>
                     <div class="paper-authors">
-                       <a href="https://github.com/zming-Mei">Mingyu Mei</a>, <a href="https://github.com/xuhaojie026">Haojie Xu</a>, <a href="https://github.com/orgs/ZJU-RVIL/people/kirchhoff114514">
-                        Shihao Jin</a>, <a href="https://github.com/SelfGala">Zibo Dai</a>, <a href="https://github.com/Clement1na">Qihao Cheng</a>, <a href="mailto:3240103193@zju.edu.cn">Zhengrui Lv</a>, <b>Hongjie Fang</b>, <a href="https://www.linkedin.com/in/shiruntang/">Shirun Tang</a>, <a href="mailto:icomputing@126.com">Guang Chen</a>, <a href="mailto:mzhaoxinyue@zju.edu.cn">Xinyue Zhao</a>, <a href="https://person.zju.edu.cn/en/shenhl">Huiliang Shen</a>, <a href="https://person.zju.edu.cn/en/zaixinghe">Zaixing He#</a>
+                       <a href="https://github.com/zming-Mei">Mingyu Mei</a>, <a href="https://github.com/xuhaojie026">Haojie Xu</a>, <b>Hongjie Fang#</b>, <a href="https://github.com/orgs/ZJU-RVIL/people/kirchhoff114514">Shihao Jin</a>, <a href="https://github.com/SelfGala">Zibo Dai</a>, <a href="https://github.com/Clement1na">Qihao Cheng</a>, <a href="mailto:3240103193@zju.edu.cn">Zhengrui Lv</a>, <a href="https://www.linkedin.com/in/shiruntang/">Shirun Tang</a>, Ding Pan, <a href="mailto:icomputing@126.com">Guang Chen</a>, <a href="mailto:mzhaoxinyue@zju.edu.cn">Xinyue Zhao</a>, <a href="https://person.zju.edu.cn/en/shenhl">Hui-liang Shen</a>, <a href="https://www.mvig.org/">Cewu Lu</a>, <a href="https://person.zju.edu.cn/en/zaixinghe">Zaixing He#</a>
                     </div>
                     <div class="paper-links">
                        <a class="paper-link-paper" href="https://arxiv.org/pdf/2609.02653">paper </a><a class="paper-link-code" href="https://github.com/robot-hint/HINT">code <!-- github-stars:start --><span class="github-stars" data-github-repo="robot-hint/hint" title="GitHub · robot-hint/HINT · Updated 2026-11-23 04:34 UTC"><span aria-hidden="true">★</span> <span class="github-stars-count">24</span><span class="github-stars-label"> GitHub stars</span></span><!-- github-stars:end --></a><a class="paper-link-project" href="https://robot-hint.github.io/">project page </a>
                     </div>
                     <p>
-                      We present HINT, an agentic framework that separates human-intent reasoning from motor execution. Pattern-triggered reasoning identifies the current subtask and target, while multi-view grounding and visual tracking maintain that intent between updates. Image-space highlighting and attention-prior injection guide pretrained VLA policies without adding trainable parameters to the action backbone, improving intent understanding, task progress, and end-to-end success while preserving low-latency control.
+                      HINT helps robots complete long-horizon tasks faster and more reliably. A slow reasoning agent chooses each subtask and target. A fast monitor tracks the target across views and requests new decisions only when needed. Tracked masks steer the policy’s attention, letting robots reuse existing skills for new goals without retraining.
                     </p>
                   </td>
                 </tr>
