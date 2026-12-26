@@ -50,6 +50,7 @@ a { color: inherit; text-underline-offset: .24em; }
 .paper-authors { margin-top: 8px; color: var(--muted); font: 400 .85rem/1.5 var(--sans); overflow-wrap: anywhere; }
 .folio .paper-authors { margin-top: 6px; line-height: 1.4; }
 .paper-authors b { color: var(--ink); }
+.paper-authors .corresponding { font-size: 1.15em; font-weight: 400; line-height: 0; margin-left: .08em; vertical-align: .19em; }
 .paper-authors a { position: relative; text-decoration: none; }
 .paper-authors a:hover, .paper-authors a:focus-visible { color: var(--accent); text-decoration: underline; }
 .direction-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }

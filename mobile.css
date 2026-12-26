@@ -22,7 +22,7 @@
     padding: 16px 2px 14px;
     font-size: 12px;
     letter-spacing: 0.035em;
-    scroll-snap-align: start;
+    scroll-snap-align: center;
     box-sizing: border-box;
   }
   .site-nav .theme-toggle {
@@ -314,6 +314,9 @@
 
   .mentoring-groups { grid-template-columns: minmax(0, 1fr); }
   .activities-section { padding: 16px 0; }
+  #section-experience { --institution-logo: 36px; --institution-gap: 9px; }
+  .experience-institution { font-size: clamp(16px, 5vw, 18px); letter-spacing: -0.015em; margin-bottom: 12px; }
+  .experience-list > li { grid-template-columns: minmax(0, 1fr); }
   .talk-controls button { width: 40px; height: 40px; }
   .service-entry { grid-template-columns: minmax(0, 1fr); }
   .service-group summary { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }

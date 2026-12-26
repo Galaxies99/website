@@ -99,6 +99,7 @@
     return document.querySelector(link.getAttribute('href'));
   });
   var more = nav.querySelector('.site-nav-more');
+  var primary = nav.querySelector('.site-nav-links');
   var scrollFrame = 0;
   function updateScroll() {
     scrollFrame = 0;
@@ -117,6 +118,12 @@
       }
     });
     if (progress >= 0.999) current = links.length - 1;
+    // Reveal a newly active section on narrow screens, without overriding manual swipes.
+    var active = links[current];
+    if (primary && active.parentElement === primary && !active.hasAttribute('aria-current') &&
+        primary.scrollWidth > primary.clientWidth) {
+      primary.scrollLeft = active.offsetLeft - (primary.clientWidth - active.offsetWidth) / 2;
+    }
     links.forEach(function(link, index) {
       if (index === current) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');

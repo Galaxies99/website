@@ -106,7 +106,7 @@ const expectedPapers = [
     const hintRow = page.locator('tr[data-research-paper="hint"]');
     assert.ok(await hintRow.isVisible(), 'HINT must appear in the default Selected view');
     assert.equal((await hintRow.locator('.paper-authors').innerText()).trim(),
-      'Mingyu Mei, Haojie Xu, Hongjie Fang#, Shihao Jin, Zibo Dai, Qihao Cheng, Zhengrui Lv, Shirun Tang, Ding Pan, Guang Chen, Xinyue Zhao, Hui-liang Shen, Cewu Lu, Zaixing He#');
+      'Mingyu Mei, Haojie Xu, Hongjie Fang✉︎, Shihao Jin, Zibo Dai, Qihao Cheng, Zhengrui Lv, Shirun Tang, Ding Pan, Guang Chen, Xinyue Zhao, Hui-liang Shen, Cewu Lu, Zaixing He✉︎');
     const openXEmbodiment = page.locator('#section-publications tr').filter({ has: page.locator('papertitle', { hasText: 'Open X-Embodiment:' }) });
     assert.equal(await openXEmbodiment.count(), 1);
     assert.ok(await openXEmbodiment.evaluate(row => row.classList.contains('paper-row-selected')), 'Open X-Embodiment must be Selected');
@@ -258,7 +258,7 @@ const expectedPapers = [
       'FlexWAM must use its verified Scholar record, not another paper with a similar title');
     check('mapped papers have one numeric Scholar citation after venue/honors; papers without a verified ID have none');
     assert.equal(await page.locator('h1').count(), 1);
-    assert.equal(await page.locator('h2.section-title').count(), 6);
+    assert.equal(await page.locator('h2.section-title').count(), 7);
     assert.equal(await page.locator('heading, name').count(), 0);
     assert.ok(await page.locator('meta[name=description]').getAttribute('content'));
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://tonyfang.net/');
@@ -266,22 +266,61 @@ const expectedPapers = [
     const shareURL = await page.locator('meta[property="og:image"]').getAttribute('content');
     assert.equal((await context.request.get(baseURL + new URL(shareURL).pathname)).status(), 200);
     check('semantic headings, all publications preserved, and sharing metadata');
-    assert.equal((await page.locator('#misc-notes-title').textContent()).trim(), '🎓 Teaching');
-    assert.deepEqual(await page.locator('.teaching-list > li').evaluateAll(rows => rows.map(row => [
-      row.querySelector('.teaching-course').textContent,
-      row.querySelector('.teaching-term').textContent,
-    ])), [
-      ['Linear Algebra (Honor)', 'Fall 2021 & Fall 2022'],
-      ['Algorithm and Complexity', 'Spring 2022'],
-      ['Mathematical Analysis (Honor)', 'Fall 2020 & Fall 2021'],
-      ['C++ Programming Language (Honor)', 'Fall 2020'],
-      ['Data Structure (Honor)', 'Spring 2019'],
+    const experience = page.getByRole('region', { name: 'Experience', exact: true });
+    const forte = experience.getByRole('list', {name: 'FORTE Lab', exact: true});
+    assert.equal(await forte.locator('h4').innerText(), 'Research Scientist');
+    assert.equal(await forte.locator('.update-date').innerText(), 'Dec. 2024 – Present');
+    assert.equal(await forte.locator('.experience-meta').innerText(), 'Advisor: Shiquan Wang');
+    assert.equal(await forte.getByRole('link', {name: 'Shiquan Wang'}).getAttribute('href'), 'mailto:shiquan.wang@flexiv.com');
+    const sjtu = experience.getByRole('list', {name: 'Shanghai Jiao Tong University', exact: true});
+    const bachelorTitles = ['Bachelor of Engineering', 'Bachelor of Economics'];
+    const bachelorDegrees = experience.locator('.experience-degrees');
+    assert.deepEqual(await bachelorDegrees.locator('.experience-field').allTextContents(), [
+      'Computer Science and Engineering', 'Finance',
     ]);
-    assert.deepEqual(await page.locator('#section-notes p a').evaluateAll(links => links.map(link => link.href)), [
+    assert.deepEqual(await bachelorDegrees.locator('abbr').evaluateAll(items => items.map(item => item.title)), bachelorTitles);
+    assert.deepEqual(await sjtu.locator('.update-date').allTextContents(), [
+      'Sept. 2022 – Present', 'Sept. 2018 – June 2022',
+    ]);
+    const institution = experience.getByRole('link', {name: 'Shanghai Jiao Tong University'});
+    assert.equal(await institution.getAttribute('href'), 'https://en.sjtu.edu.cn/');
+    assert.equal(await experience.getByText(/Expected graduation|June 2027/i).count(), 0);
+    assert.equal(await experience.getByRole('link', {name: 'Cewu Lu'}).getAttribute('href'), 'https://www.mvig.org/');
+    const degrees = sjtu.locator(':scope > li');
+    assert.deepEqual(await degrees.evaluateAll(rows => rows.map(row =>
+      Array.from(row.querySelectorAll('.experience-resources > details > summary'), summary => summary.textContent)
+    )), [
+      ['Coursework', 'Teaching Assistant 1 course'],
+      ['Coursework', 'Teaching Assistant 5 courses'],
+    ]);
+    const resources = experience.locator('.experience-resources');
+    const teaching = resources.locator('.experience-teaching');
+    const academic = resources.locator('.experience-academic');
+    assert.equal(await academic.locator('a:visible').count(), 0);
+    assert.equal(await academic.first().getByText('GPA 3.87/4.0', {exact: true}).count(), 1);
+    assert.equal(await academic.last().getByText('GPA 4.03/4.3 · Rank 2/149', {exact: true}).count(), 1);
+    assert.equal(await teaching.locator('li:visible').count(), 0);
+    assert.deepEqual(await teaching.evaluateAll(groups => groups.map(group =>
+      Array.from(group.querySelectorAll('li'), row => [
+        row.querySelector('.teaching-course').textContent,
+        row.querySelector('.teaching-term').textContent,
+      ])
+    )), [
+      [['Linear Algebra (Honor)', 'Fall 2022']],
+      [
+        ['Algorithm and Complexity', 'Spring 2022'],
+        ['Linear Algebra (Honor)', 'Fall 2021'],
+        ['Mathematical Analysis (Honor)', 'Fall 2020 & Fall 2021'],
+        ['C++ Programming Language (Honor)', 'Fall 2020'],
+        ['Data Structure (Honor)', 'Spring 2019'],
+      ],
+    ]);
+    assert.equal(await page.locator('#section-misc #section-notes').count(), 0);
+    assert.deepEqual(await academic.locator('a').evaluateAll(links => links.map(link => link.href)), [
       'https://tonyfang.net/notes',
       'https://github.com/galaxies99/SJTU-course-notes',
     ]);
-    check('five teaching appointments and all semesters are accurate; both course-note links are preserved');
+    check('Both study periods have separate academic and teaching details, with shared undergraduate dates and notes');
     const photoRequests = requests.filter(url => /\/profile\d/.test(url));
     assert.equal(photoRequests.length, 1, JSON.stringify(photoRequests));
     assert.match(photoRequests[0], /profile5-240\.webp$/);
@@ -438,7 +477,7 @@ const expectedPapers = [
     await gallery.locator('#paper-options [data-paper="hint"]').click();
     assert.equal(await gallery.locator('#selected-mode').getAttribute('aria-pressed'), 'true');
     assert.match(await gallery.locator('#media video').getAttribute('src'), /\/gallery\/media\/hint\.mp4$/);
-    assert.equal(await gallery.locator('#byline b').textContent(), 'Hongjie Fang#');
+    assert.equal(await gallery.locator('#byline b').textContent(), 'Hongjie Fang✉︎');
     await policyMarkers.locator('[data-year="2025"][data-kind="other"]').click();
     assert.deepEqual(await gallery.locator('#bridges button').allTextContents(), ['AirExo-2']);
     const timelineHeight = (await gallery.locator('#timeline').boundingBox()).height;
@@ -695,14 +734,25 @@ const expectedPapers = [
           assert.ok(dropdown.x >= 0 && dropdown.x + dropdown.width <= width);
           await page.keyboard.press('Escape');
         }
-        assert.ok(await page.locator('.teaching-list > li').evaluateAll((rows, width) => rows.every(row => {
+        const expectedDegrees = width <= 375 ? ['B.Eng.', 'B.Ec.'] : bachelorTitles;
+        assert.deepEqual(await experience.locator('h4').allInnerTexts(), ['Research Scientist', 'Ph.D. Candidate', ...expectedDegrees]);
+        const [engineering, economics] = await bachelorDegrees.locator('h4').evaluateAll(headings =>
+          headings.map(heading => heading.getBoundingClientRect().toJSON()));
+        assert.ok(Math.abs(engineering.top - economics.top) < 1 && engineering.right < economics.left,
+          `${width}px: undergraduate degrees appear side by side`);
+        for (const summary of await resources.locator('summary').all()) await summary.click();
+        await institution.locator('img').evaluate(img => img.decode());
+        assert.ok(await institution.evaluate(link => link.scrollWidth <= link.clientWidth &&
+          link.querySelector('img').getBoundingClientRect().width >= 36), 'Institution name and emblem fit the layout');
+        assert.equal(await academic.locator('a:visible').count(), 2);
+        assert.equal(await teaching.locator('li:visible').count(), 6);
+        assert.ok(await teaching.locator('.teaching-list > li').evaluateAll((rows, width) => rows.every(row => {
           const course = row.querySelector('.teaching-course').getBoundingClientRect();
           const term = row.querySelector('.teaching-term').getBoundingClientRect();
           return width <= 640 ? course.bottom <= term.top : course.right <= term.left;
         }), width), `${width}px: teaching courses and semesters must not overlap`);
         if (width === 375 || width === 1280) {
-          await page.locator('#section-notes').scrollIntoViewIfNeeded();
-          await page.screenshot({ path: path.join(__dirname, `../.cache/homepage-teaching-${width}-${theme}.png`) });
+          await experience.screenshot({ path: path.join(__dirname, `../.cache/homepage-teaching-${width}-${theme}.png`) });
           for (const id of ['hFOr9nPyWt4C', 'hC7cP41nSMkC', 'ULOm3_A8WrAC', 'roLk4NBRz8UC']) {
             const venue = page.locator('#section-publications .paper-venue').filter({ has: page.locator(`[data-scholar-id="${id}"]`) });
             await venue.screenshot({ path: path.join(__dirname, `../.cache/homepage-citations-${id}-${width}-${theme}.png`) });
@@ -712,6 +762,9 @@ const expectedPapers = [
             await links.screenshot({ path: path.join(__dirname, `../.cache/homepage-github-stars-${name}-${width}-${theme}.png`) });
           }
         }
+        for (const summary of await resources.locator('summary').all()) await summary.press('Enter');
+        assert.equal(await resources.locator('details[open]').count(), 0);
+        assert.equal(await teaching.locator('li:visible').count(), 0);
         check(`${width}px ${theme}: no overflow or overlapping star badges and paper links, unclipped More panel and citations, consistent name sizes, mobile targets, readable teaching list`);
       }
     }
@@ -722,12 +775,22 @@ const expectedPapers = [
     assert.ok(await openXEmbodiment.isVisible(), 'Returning to Selected keeps Open X-Embodiment visible');
 
     await page.setViewportSize({ width: 375, height: 812 });
+    const experienceLink = page.locator('#siteNavLinks a[href="#section-experience"]');
+    await experienceLink.click();
+    await page.waitForFunction(() => {
+      const link = document.querySelector('#siteNavLinks a[aria-current="location"]');
+      if (link?.hash !== '#section-experience') return false;
+      const rect = link.getBoundingClientRect();
+      const nav = link.parentElement.getBoundingClientRect();
+      return rect.left >= nav.left && rect.right <= nav.right;
+    });
+    assert.equal(new URL(page.url()).hash, '#section-experience');
+    check('Experience is reachable and its active link stays visible on mobile');
     await page.locator('#siteNavLinks').evaluate(el => { el.scrollLeft = 0; });
     await page.waitForFunction(() => {
       const links = document.querySelector('#siteNavLinks');
       return links.parentElement.classList.contains('has-overflow-end') === (links.scrollWidth - links.clientWidth > 2);
     });
-    // More is shorter than Miscellaneous; only narrower screens need scrolling now.
     await page.setViewportSize({ width: 320, height: 812 });
     await page.locator('#siteNavLinks').evaluate(el => { el.scrollLeft = 0; });
     await page.waitForFunction(() => document.querySelector('.site-nav-scroll').classList.contains('has-overflow-end'));
@@ -769,7 +832,7 @@ const expectedPapers = [
       assert.ok(overflow <= 0, `${width}px: orbit causes ${overflow}px horizontal overflow`);
     }
     await page.setViewportSize({ width: 1280, height: 900 });
-    for (const target of ['#section-services', '#section-talks']) {
+    for (const target of ['#section-experience', '#section-services', '#section-talks']) {
       await page.locator(target).evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
       await page.waitForFunction(target => document.querySelector('.site-nav [aria-current="location"]')?.getAttribute('href') === target, target);
     }
@@ -846,7 +909,20 @@ const expectedPapers = [
       await mobileMore.locator('summary').tap();
       await mobileMore.locator('a[href="#section-collab"]').tap();
       assert.equal(new URL(mobilePage.url()).hash, '#section-collab');
-      if (javaScriptEnabled) assert.equal(await mobileMore.getAttribute('open'), null);
+      if (javaScriptEnabled) {
+        assert.equal(await mobileMore.getAttribute('open'), null);
+        // Let the browser follow the fragment before the gallery above it finishes loading.
+        await mobilePage.goto('about:blank');
+        await mobilePage.route('**/gallery/timeline.js*', async route => {
+          await mobilePage.waitForFunction(() => scrollY > 0);
+          await route.continue();
+        });
+        await mobilePage.goto(new URL('#section-experience', baseURL).href);
+        await mobilePage.locator('#gallery-host #chart [data-label]').first().waitFor();
+        const section = await mobilePage.locator('#section-experience').boundingBox();
+        const nav = await mobilePage.locator('.site-nav').boundingBox();
+        assert.ok(section.y >= nav.y + nav.height && section.y <= 81, 'Gallery loading must not shift the Experience deep link');
+      }
       await mobile.close();
       check(`touch navigation ${javaScriptEnabled ? 'with' : 'without'} JavaScript`);
     }
