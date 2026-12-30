@@ -4788,15 +4788,18 @@ html[data-theme="dark"] #top .paper-venue em.venue-journal {
 }
 .experience-institution a { width: fit-content; font: inherit; }
 .experience-institution a:hover, .experience-institution a:focus-visible { color: var(--accent); }
-.experience-institution img,
-.experience-institution svg {
+.experience-institution img {
   flex: none;
   width: var(--institution-logo);
   height: var(--institution-logo);
   border-radius: 50%;
+  background: #fff;
 }
-.experience-institution img { background: #fff; }
-.experience-institution svg { color: var(--accent); background: var(--accent-soft); }
+#forte-title img {
+  box-sizing: border-box;
+  padding: calc(var(--institution-logo) / 12);
+  background: #075298;
+}
 .experience-list { list-style: none; margin: 0; padding: 0; scroll-margin-top: 80px; }
 .experience-list > li {
   position: relative;
