@@ -4140,7 +4140,9 @@ table.profile-hero {
   font-size: 11px;
   font-style: normal;
   line-height: 1.45;
-  white-space: nowrap;
+  /* Let long locations use the space below the orbit without widening the photo column. */
+  margin-inline: -20px;
+  white-space: normal;
   color: var(--ink-500);
   margin-top: 8px;
 }

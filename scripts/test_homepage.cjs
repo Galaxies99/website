@@ -328,6 +328,12 @@ const expectedPapers = [
     check('only the correctly sized initial profile illustration is requested');
 
     const photo = page.getByRole('button', { name: 'Profile photo. Click to change.', exact: true });
+    // At the narrowest desktop width, the Australia caption used to widen the photo column.
+    await page.setViewportSize({ width: 768, height: 900 });
+    const portraitLayout = () => page.locator('.profile-portrait').evaluate(el =>
+      [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, document.querySelector('#profileCaption').offsetHeight]
+    );
+    const initialPortraitLayout = await portraitLayout();
     async function checkPreview(number) {
       await page.waitForFunction(number => {
         const layer = document.querySelector('.profile-original');
@@ -340,6 +346,7 @@ const expectedPapers = [
       );
       assert.equal(illustration.radius, '50%');
       assert.deepEqual(original, illustration);
+      assert.deepEqual(await portraitLayout(), initialPortraitLayout, 'Location captions must not resize or shift the portrait');
     }
     await photo.hover();
     await checkPreview(5);
@@ -365,6 +372,7 @@ const expectedPapers = [
     await checkPreview(2);
     await photo.press('ArrowLeft');
     await page.waitForFunction(() => document.querySelector('#profileImg').alt.includes('Istanbul'));
+    await page.setViewportSize({ width: 1280, height: 900 });
     check('photo load failures retain the current image; keyboard cycling recovers');
 
     const selectedView = page.locator('[data-filter="selected"]');
