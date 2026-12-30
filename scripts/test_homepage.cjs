@@ -269,7 +269,8 @@ const expectedPapers = [
     const experience = page.getByRole('region', { name: 'Experience', exact: true });
     const forte = experience.getByRole('list', {name: 'FORTE Lab', exact: true});
     assert.equal(await forte.locator('h4').innerText(), 'Research Scientist');
-    assert.equal(await forte.locator('.update-date').innerText(), 'Dec. 2024 – Present');
+    assert.equal(await forte.locator('h4 + .experience-field').innerText(), 'Force-Oriented Technology for Robotic Manipulation');
+    assert.equal(await forte.locator('.update-date').innerText(), 'Aug. 2024 – Present');
     assert.equal(await forte.locator('.experience-meta').innerText(), 'Advisor: Shiquan Wang');
     assert.equal(await forte.getByRole('link', {name: 'Shiquan Wang'}).getAttribute('href'), 'mailto:shiquan.wang@flexiv.com');
     const sjtu = experience.getByRole('list', {name: 'Shanghai Jiao Tong University', exact: true});
