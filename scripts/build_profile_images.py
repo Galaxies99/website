@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate responsive profile images and the homepage sharing card.
+"""Generate responsive profile photos, illustrations and the homepage sharing card.
 
 Run from the repository root (Pillow is only a local generation dependency):
     python3 -m venv .cache/profile-images-venv
@@ -122,7 +122,11 @@ def main():
 
     serif = font_path(args.serif_font, SERIF_FONTS, "--serif-font")
     sans = font_path(args.sans_font, SANS_FONTS, "--sans-font")
-    sources = {name: PROFILE_DIR / f"{name}.png" for name in PROFILE_NAMES}
+    sources = {
+        prefix + name: PROFILE_DIR / prefix / f"{name}.png"
+        for prefix in ("", "illustrations/")
+        for name in PROFILE_NAMES
+    }
     originals = {path: hashlib.sha256(path.read_bytes()).digest() for path in sources.values()}
     photos = {name: clean_photo(path) for name, path in sources.items()}
     totals = {width: 0 for width in SIZES}
@@ -153,7 +157,7 @@ def main():
             raise ValueError(f"Original source changed unexpectedly: {path}")
     print(f"\nOriginal PNGs preserved and verified: {original_total:,} bytes total")
     for width, total in totals.items():
-        print(f"All four {width}px variants: {total:,} bytes, {100 * (1 - total / original_total):.2f}% smaller")
+        print(f"All {len(sources)} {width}px variants: {total:,} bytes, {100 * (1 - total / original_total):.2f}% smaller")
 
 
 if __name__ == "__main__":

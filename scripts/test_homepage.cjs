@@ -323,13 +323,32 @@ const expectedPapers = [
     check('Both study periods have separate academic and teaching details, with shared undergraduate dates and notes');
     const photoRequests = requests.filter(url => /\/profile\d/.test(url));
     assert.equal(photoRequests.length, 1, JSON.stringify(photoRequests));
-    assert.match(photoRequests[0], /profile5-240\.webp$/);
+    assert.match(photoRequests[0], /\/profile\/illustrations\/profile5-240\.webp$/);
     assert.equal(await page.locator('#profileImg').getAttribute('width'), '720');
-    check('only the correctly sized initial profile photo is requested');
+    check('only the correctly sized initial profile illustration is requested');
 
     const photo = page.getByRole('button', { name: 'Profile photo. Click to change.', exact: true });
+    async function checkPreview(number) {
+      await page.waitForFunction(number => {
+        const layer = document.querySelector('.profile-original');
+        return layer?.currentSrc.endsWith('/profile/profile' + number + '-240.webp') && getComputedStyle(layer).opacity === '1';
+      }, number);
+      assert.ok(await photo.evaluate((img, number) => img.currentSrc.endsWith('/illustrations/profile' + number + '-240.webp'), number));
+      // Measure both layers in the same frame while the portrait tilts.
+      const [illustration, original] = await page.locator('#profileImg, .profile-original').evaluateAll(layers =>
+        layers.map(layer => ({ radius: getComputedStyle(layer).borderRadius, bounds: layer.getBoundingClientRect().toJSON() }))
+      );
+      assert.equal(illustration.radius, '50%');
+      assert.deepEqual(original, illustration);
+    }
+    await photo.hover();
+    await checkPreview(5);
+    await page.mouse.move(0, 0);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.profile-original')).opacity === '0');
+    check('hover reveals the matching photo in the same circle and leaving restores the illustration');
     await photo.click();
     await page.waitForFunction(() => document.querySelector('#profileImg').alt.includes('Istanbul'));
+    await checkPreview(1);
     assert.equal(requests.filter(url => /\/profile[23]-/.test(url)).length, 0);
     check('alternative photos load only on interaction');
     await page.route('**/profile2-*.webp', route => route.abort());
@@ -339,6 +358,11 @@ const expectedPapers = [
     await page.unroute('**/profile2-*.webp');
     await photo.press('ArrowRight');
     await page.waitForFunction(() => document.querySelector('#profileImg').alt.includes('Oslo'));
+    await checkPreview(2);
+    await photo.press('ArrowRight');
+    await checkPreview(3);
+    await photo.press('ArrowLeft');
+    await checkPreview(2);
     await photo.press('ArrowLeft');
     await page.waitForFunction(() => document.querySelector('#profileImg').alt.includes('Istanbul'));
     check('photo load failures retain the current image; keyboard cycling recovers');
@@ -880,6 +904,10 @@ const expectedPapers = [
       assert.ok(identity.y < 240 && name.y < 240, 'Mobile identity must be visible near the top');
       assert.ok(contact.y + contact.height < 600 && contact.y + contact.height <= intro.y, 'Contact links precede the biography on mobile');
       if (javaScriptEnabled) {
+        await mobilePage.locator('#profileImg').tap();
+        await mobilePage.waitForFunction(() => document.querySelector('#profileImg').currentSrc.includes('/illustrations/profile1-'));
+        assert.equal(await mobilePage.locator('.profile-original').count(), 0);
+        check('touch cycles illustrations without a sticky photo preview');
         assert.equal(await mobilePage.locator('#gallery-tab').getAttribute('aria-selected'), 'true');
         await mobilePage.locator('#list-tab').tap();
       }
@@ -968,7 +996,7 @@ const expectedPapers = [
       await retinaPage.goto(baseURL, { waitUntil: 'load' });
       await retinaPage.waitForFunction(() => document.querySelector('#profileImg').complete && document.querySelector('#profileImg').naturalWidth > 0);
       assert.equal(photos.length, 1);
-      assert.ok(photos[0].endsWith(`profile5-${expected}.webp`), photos[0]);
+      assert.ok(photos[0].endsWith(`/illustrations/profile5-${expected}.webp`), photos[0]);
       await retina.close();
       check(`${scale}x display: only the ${expected}px profile variant is loaded`);
     }

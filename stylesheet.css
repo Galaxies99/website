@@ -1013,33 +1013,44 @@ p.profile-links {
   }
 }
 
-#profileImg {
+#profileImg,
+.profile-original {
   display: block;
   margin: 0 auto;
   width: 100%;
-  max-width: 220px;
+  max-width: 240px;
   aspect-ratio: 1 / 1;
   height: auto;
   object-fit: cover;
   border-radius: 50%;
-  cursor: pointer;
-  box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.06),
-    0 10px 28px rgba(15, 23, 42, 0.14);
   transition:
     opacity 0.22s ease,
-    transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1),
-    box-shadow 0.22s ease;
+    transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
-#profileImg:hover {
+#profileImg { cursor: pointer; }
+
+/* Keep hit testing on the illustration, even when the original covers it. */
+.profile-original {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+#profileImg.is-previewing + .profile-original { opacity: 1; }
+
+@starting-style {
+  #profileImg.is-previewing + .profile-original { opacity: 0; }
+}
+
+#profileImg.is-previewing,
+#profileImg.is-previewing + .profile-original {
   transform: scale(1.02);
-  box-shadow:
-    0 0 0 1px rgba(23, 114, 208, 0.28),
-    0 14px 34px rgba(15, 23, 42, 0.18);
 }
 
-#profileImg.is-photo-swapping {
+#profileImg.is-photo-swapping,
+#profileImg.is-photo-swapping + .profile-original {
   opacity: 0;
   transform: scale(0.96);
 }
@@ -1056,18 +1067,6 @@ p.profile-links {
 
 #profileCaption.is-caption-swapping {
   opacity: 0;
-}
-
-html[data-theme="dark"] #profileImg {
-  box-shadow:
-    0 0 0 1px rgba(148, 163, 184, 0.18),
-    0 10px 28px rgba(0, 0, 0, 0.55);
-}
-
-html[data-theme="dark"] #profileImg:hover {
-  box-shadow:
-    0 0 0 1px rgba(96, 165, 250, 0.36),
-    0 14px 34px rgba(0, 0, 0, 0.65);
 }
 
 #profileCaption {
@@ -3856,7 +3855,6 @@ html[data-theme="dark"] .publications-table tr.paper-row-selected .paper-links a
     padding: 12px 22px 16px !important;
   }
 
-  #profileImg { max-width: 156px; }
   #profileCaption { margin-bottom: 0; }
   p.profile-links { justify-content: center; padding-left: 0; padding-right: 0; }
 
@@ -4137,20 +4135,6 @@ table.profile-hero {
 
 .profile-name-row { margin-bottom: 14px; }
 
-#profileImg,
-#profileImg:hover,
-html[data-theme="dark"] #profileImg,
-html[data-theme="dark"] #profileImg:hover {
-  border-radius: 50%;
-  box-shadow: none;
-}
-
-#profileImg {
-  max-width: 240px;
-  aspect-ratio: 1 / 1;
-  object-fit: contain;
-}
-
 #top #profileCaption {
   font-family: 'Lato', 'Lato Fallback', Verdana, sans-serif;
   font-size: 11px;
@@ -4419,7 +4403,6 @@ html[data-theme="dark"] .pub-filter-btn.is-active .pub-filter-count {
   .site-nav .theme-toggle { flex-basis: 30px; width: 30px; height: 30px; }
   .profile-text-col { padding: 18px 14px 4px !important; }
   .profile-photo-col { padding: 8px 14px 12px !important; }
-  #profileImg { max-width: 190px; }
   .publications-table .paper-tags-overlay { max-width: 280px; }
 }
 
@@ -5249,7 +5232,9 @@ html[data-theme="dark"] #top .paper-venue em.venue-journal {
 
 @media (prefers-reduced-motion: reduce) {
   #profileImg,
-  #profileImg:hover,
+  #profileImg.is-previewing,
+  #profileImg + .profile-original,
+  #profileImg.is-previewing + .profile-original,
   #profileImg.is-photo-pulse {
     animation: none;
     transition: none;

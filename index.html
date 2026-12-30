@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/lato/v15/S6uyw4BMUTPHjx4wXiWtFCc.woff2" crossorigin/>
     <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/lato/v15/S6u9w4BMUTPHh6UVSwiPGQ3q5d0.woff2" crossorigin/>
-    <link href="stylesheet.css?v=39" rel="stylesheet" type="text/css"/>
+    <link href="stylesheet.css?v=40" rel="stylesheet" type="text/css"/>
     <link href="effects.css?v=3" rel="stylesheet" type="text/css"/>
     <link href="mobile.css?v=10" rel="stylesheet" type="text/css"/>
     <script src="scripts/publication-views.js?v=5" defer></script>
@@ -101,7 +101,7 @@
                   <td class="profile-photo-col" style="padding:2.5% 0;vertical-align:middle;">
                     <div class="profile-portrait">
                       <span class="portrait-orbit" aria-hidden="true"></span>
-                     <img alt="Hongjie Fang at Port Campbell, Australia" class="hoverZoomLink" id="profileImg" src="images/profile/profile5-480.webp" srcset="images/profile/profile5-240.webp 240w, images/profile/profile5-480.webp 480w, images/profile/profile5-720.webp 720w" sizes="(max-width: 767px) 112px, 240px" width="720" height="720" fetchpriority="high" decoding="async"/>
+                      <img alt="Hongjie Fang at Port Campbell, Australia" id="profileImg" src="images/profile/illustrations/profile5-480.webp" srcset="images/profile/illustrations/profile5-240.webp 240w, images/profile/illustrations/profile5-480.webp 480w, images/profile/illustrations/profile5-720.webp 720w" sizes="(max-width: 767px) 112px, 240px" width="720" height="720" fetchpriority="high" decoding="async"/>
                     </div>
                     <p id="profileCaption" aria-live="polite" aria-atomic="true">
                        Photo @ Port Campbell, Australia 🇦🇺 (2026)<br/>Credit to Mingyu Mei
@@ -1996,20 +1996,57 @@
         }
       ];
 
-      function photoSource(pick, width) {
-        return 'images/profile/' + pick.name + '-' + width + '.webp';
-      }
-      function photoSources(pick) {
-        return [240, 480, 720].map(function(width) {
-          return photoSource(pick, width) + ' ' + width + 'w';
+      function loadPortrait(name) {
+        var portrait = new Image();
+        var base = 'images/profile/' + name + '-';
+        portrait.alt = '';
+        portrait.decoding = 'async';
+        portrait.sizes = img.sizes;
+        portrait.srcset = [240, 480, 720].map(function(width) {
+          return base + width + '.webp ' + width + 'w';
         }).join(', ');
+        portrait.src = base + '480.webp';
+        return portrait.decode().then(function() { return portrait; });
       }
+
       var index = 0;
-      // The initial photo is loaded by HTML. Fetch alternatives only on request.
+      var original = null;
       img.setAttribute('role', 'button');
       img.setAttribute('tabindex', '0');
-      img.setAttribute('title', 'Click for another photo');
+      img.setAttribute('title', 'Hover for the photo. Click for the next portrait.');
       img.setAttribute('aria-label', 'Profile photo. Click to change.');
+
+      // Leave the illustration visible until its matching photo has decoded.
+      function preview() {
+        img.classList.add('is-previewing');
+        if (original) return;
+        var pick = choices[index];
+        loadPortrait(pick.name).then(function(photo) {
+          if (pick === choices[index] && !original) setOriginal(photo);
+        }).catch(function() { /* Retry on the next hover. */ });
+      }
+
+      function setOriginal(photo) {
+        if (original) original.remove();
+        original = photo;
+        if (original) {
+          original.className = 'profile-original';
+          img.after(original);
+        }
+      }
+
+      function endPreview() { img.classList.remove('is-previewing'); }
+      img.addEventListener('pointerenter', function(e) {
+        if (e.pointerType !== 'touch') preview();
+      });
+      img.addEventListener('pointerleave', endPreview);
+      img.addEventListener('pointercancel', endPreview);
+      img.addEventListener('focus', function() {
+        if (img.matches(':focus-visible')) preview();
+      });
+      img.addEventListener('blur', function() {
+        if (!img.matches(':hover')) endPreview();
+      });
 
       var swapping = false;
       function swap(direction) {
@@ -2018,36 +2055,32 @@
         img.setAttribute('aria-busy', 'true');
         var next = (index + (direction === -1 ? -1 : 1) + choices.length) % choices.length;
         var pick = choices[next];
-        var preload = new Image();
-        preload.decoding = 'async';
         function finish() {
           swapping = false;
           img.removeAttribute('aria-busy');
         }
-        preload.onerror = finish;
-        preload.onload = function() {
-          var decoded = preload.decode ? preload.decode().catch(function() {}) : Promise.resolve();
-          decoded.then(function() {
-            var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (!reduceMotion) {
-              img.classList.add('is-photo-swapping');
-              caption.classList.add('is-caption-swapping');
-            }
-            setTimeout(function() {
-              index = next;
-              img.srcset = photoSources(pick);
-              img.src = photoSource(pick, 480);
-              img.alt = pick.alt;
-              caption.innerHTML = pick.captionHtml;
-              img.classList.remove('is-photo-swapping');
-              caption.classList.remove('is-caption-swapping');
-              finish();
-            }, reduceMotion ? 0 : 220);
-          });
-        };
-        preload.sizes = img.sizes;
-        preload.srcset = photoSources(pick);
-        preload.src = photoSource(pick, 480);
+        Promise.all([
+          loadPortrait('illustrations/' + pick.name),
+          img.classList.contains('is-previewing') ? loadPortrait(pick.name) : null
+        ]).then(function(pair) {
+          var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (!reduceMotion) {
+            img.classList.add('is-photo-swapping');
+            caption.classList.add('is-caption-swapping');
+          }
+          setTimeout(function() {
+            index = next;
+            img.srcset = pair[0].srcset;
+            img.src = pair[0].src;
+            img.alt = pick.alt;
+            setOriginal(pair[1]);
+            if (!original && img.classList.contains('is-previewing')) preview();
+            caption.innerHTML = pick.captionHtml;
+            img.classList.remove('is-photo-swapping');
+            caption.classList.remove('is-caption-swapping');
+            finish();
+          }, reduceMotion ? 0 : 220);
+        }, finish);
       }
 
       img.addEventListener('click', function() { swap(1); });
